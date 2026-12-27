@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>轻聊 · 7天阅后即焚聊天室</title>
   <!-- 极速引入 Ably 浏览器端 SDK（自带边缘加速与断线自动补发） -->
-  <script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+  <script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
   <style>
     :root {
       /* 微信经典语义色 + Apple HIG 现代毛玻璃质感变量 */
@@ -553,6 +553,16 @@
     let lastRenderTimestamp = 0;
     const renderedIds = new Set();
 
+    // 为每个浏览器生成并持久化一个唯一 clientId（MAU 计费必需）
+    function getOrCreateClientId() {
+      let id = localStorage.getItem('wx_hig_client_id');
+      if (!id) {
+        id = 'web-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+        localStorage.setItem('wx_hig_client_id', id);
+      }
+      return id;
+    }
+
     // 根据昵称生成固定莫兰迪/微信色系头像底色
     function pickAvatarColor(name) {
       let hash = 0;
@@ -664,9 +674,13 @@
         return;
       }
 
-      ablyClient = new Ably.Realtime({
+      // MAU 计费账号要求设备端必须带唯一 clientId，且连接后不可更改
+      const clientId = getOrCreateClientId();
+
+      // v3 SDK：全局对象为 AblyPubSub，用 createClient 代替 new Ably.Realtime
+      ablyClient = AblyPubSub.createClient({
         key: ABLY_SUBSCRIBE_KEY,
-        disconnectedRetryTimeout: 3000
+        clientId
       });
 
       ablyClient.connection.on('connected', () => setConnectionState(true, '实时已连接'));

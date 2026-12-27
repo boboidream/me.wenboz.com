@@ -17,6 +17,9 @@ export default async function handler(req, res) {
     return res.status(200).json(messages || []);
   } catch (error) {
     console.error('Fetch messages error:', error);
-    return res.status(500).json({ error: 'Failed to load messages' });
+    return res.status(500).json({
+      error: 'Failed to load messages',
+      detail: String(error?.message || error).slice(0, 200)
+    });
   }
 }

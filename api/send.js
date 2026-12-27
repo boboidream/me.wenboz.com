@@ -1,8 +1,9 @@
 import { Redis } from '@upstash/redis';
-import Ably from 'ably';
+import { createHttpClient } from '@ably/pubsub-server';
 
 const redis = Redis.fromEnv();
-const ably = new Ably.Rest(process.env.ABLY_API_KEY);
+// MAU 计费账号下，服务端必须使用 @ably/pubsub-server（声明为 server 端，不计入 MAU）
+const ably = createHttpClient({ key: process.env.ABLY_API_KEY });
 const SEVEN_DAYS = 7 * 24 * 60 * 60;
 
 export default async function handler(req, res) {
