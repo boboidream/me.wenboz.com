@@ -976,6 +976,252 @@
       transition: width 0.18s ease;
     }
 
+    /* ================= 图片 / 文件：占位图、失败态与微信式卡片堆叠 ================= */
+    .media-single {
+      position: relative;
+      display: block;
+      padding: 0;
+      border: 0;
+      min-width: 64px;
+      min-height: 64px;
+      max-width: min(224px, 58vw);
+      border-radius: var(--radius-bubble);
+      overflow: hidden;
+      background: rgba(120, 120, 128, 0.14);
+      cursor: zoom-in;
+      transition: transform 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .msg-row.self .bubble-media .media-single { border-top-right-radius: 4px; }
+    .msg-row.other .bubble-media .media-single { border-top-left-radius: 4px; }
+    .media-single img {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: min(224px, 58vw);
+      max-height: 280px;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .media-single:not(.is-placeholder):active { transform: scale(0.97); }
+    .media-single.img-error { width: 156px; height: 112px; display: flex; align-items: center; justify-content: center; cursor: default; }
+    .media-single.img-error img { display: none; }
+    .media-error {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .media-error svg { width: 22px; height: 22px; display: block; }
+
+    /* 多图：微信风格卡片堆叠（后层扇形错位，右下图数胶囊） */
+    .image-stack {
+      position: relative;
+      display: block;
+      padding: 0;
+      border: 0;
+      width: clamp(142px, 42vw, 168px);
+      height: clamp(142px, 42vw, 168px);
+      margin: 7px 8px 0 0;
+      background: transparent;
+      cursor: zoom-in;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .image-stack.is-placeholder { cursor: default; }
+    .image-stack-layer {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+      pointer-events: none;
+    }
+    :root[data-theme="dark"] .image-stack-layer {
+      background: #2C2C2E;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .image-stack.is-placeholder .image-stack-layer {
+      background: rgba(120, 120, 128, 0.14);
+      border-color: transparent;
+      box-shadow: none;
+    }
+    .image-stack-layer.layer-back2 { transform: translate(6px, -6px) rotate(3.2deg) scale(0.93); opacity: 0.55; }
+    .image-stack-layer.layer-back1 { transform: translate(3px, -3px) rotate(1.6deg) scale(0.965); opacity: 0.8; }
+    .image-stack-front {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(120, 120, 128, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+      transition: transform 0.14s ease;
+      -webkit-touch-callout: none;
+    }
+    :root[data-theme="dark"] .image-stack-front { border-color: rgba(255, 255, 255, 0.2); }
+    .image-stack:not(.is-placeholder):active .image-stack-front { transform: scale(0.97); }
+    .image-stack-front > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .image-stack-front.img-error { display: flex; align-items: center; justify-content: center; }
+    .image-stack-front.img-error > img { display: none; }
+    .image-stack-front > .image-placeholder { position: absolute; inset: 0; border-radius: 0; }
+    .image-stack .placeholder-status { top: 10px; bottom: auto; }
+    .image-stack-count {
+      position: absolute;
+      right: 9px;
+      bottom: 9px;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(20, 20, 22, 0.55);
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+    .image-stack-count svg { width: 12px; height: 12px; display: block; }
+
+    /* 占位图（骨架 / 发送失败） */
+    .image-placeholder {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      border-radius: 16px;
+      background: rgba(120, 120, 128, 0.14);
+      color: var(--text-secondary);
+    }
+    .media-single.is-placeholder { width: 164px; height: 122px; cursor: default; }
+    .media-single.is-placeholder .image-placeholder { position: absolute; inset: 0; border-radius: inherit; }
+    .msg-row.self .bubble-media .media-single.is-placeholder .image-placeholder { border-top-right-radius: 4px; }
+    .msg-row.other .bubble-media .media-single.is-placeholder .image-placeholder { border-top-left-radius: 4px; }
+    .image-placeholder.is-skeleton::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(100deg, transparent 24%, rgba(255, 255, 255, 0.55) 50%, transparent 76%);
+      transform: translateX(-100%);
+      animation: skeletonSweep 1.55s ease-in-out infinite;
+    }
+    :root[data-theme="dark"] .image-placeholder.is-skeleton::before,
+    :root[data-theme="dark"] .file-icon.is-skeleton::before {
+      background: linear-gradient(100deg, transparent 24%, rgba(255, 255, 255, 0.1) 50%, transparent 76%);
+    }
+    @keyframes skeletonSweep { to { transform: translateX(100%); } }
+    .placeholder-glyph {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 14px;
+      color: rgba(120, 120, 128, 0.62);
+    }
+    .placeholder-glyph svg { width: 28px; height: 28px; display: block; }
+    .image-placeholder.is-skeleton .placeholder-glyph { opacity: 0.7; }
+    .placeholder-status {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .placeholder-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: calc(100% - 16px);
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(20, 20, 22, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .image-placeholder.is-failed {
+      background: rgba(250, 81, 81, 0.09);
+      box-shadow: inset 0 0 0 1px rgba(250, 81, 81, 0.3);
+    }
+    .image-placeholder.is-failed .placeholder-glyph { color: #D9534F; }
+    .image-placeholder.is-failed .placeholder-pill {
+      background: rgba(250, 81, 81, 0.15);
+      color: #C8443E;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    :root[data-theme="dark"] .image-placeholder.is-failed .placeholder-pill { color: #FF9089; }
+    .image-stack.is-failed .image-stack-layer { opacity: 0.28; }
+    .image-stack.is-failed .image-stack-front { border-color: rgba(250, 81, 81, 0.36); box-shadow: none; }
+
+    /* 文件发送中骨架 / 失败态 */
+    .file-card.is-pending, .file-card.is-failed { cursor: default; pointer-events: none; }
+    .file-icon.is-skeleton {
+      position: relative;
+      overflow: hidden;
+      background: rgba(120, 120, 128, 0.14);
+      color: var(--text-muted);
+      box-shadow: none;
+    }
+    .file-icon.is-skeleton::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.65) 50%, transparent 80%);
+      transform: translateX(-100%);
+      animation: skeletonSweep 1.55s ease-in-out infinite;
+    }
+    :root[data-theme="dark"] .msg-row.self .file-icon.is-skeleton {
+      background: rgba(255, 255, 255, 0.26);
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .file-icon.is-skeleton > svg { position: relative; opacity: 0.65; }
+    .file-card.is-failed .file-icon { background: rgba(250, 81, 81, 0.14); color: #D9534F; box-shadow: none; }
+    .file-card.is-failed .file-name { color: var(--text-secondary); }
+    .file-card.is-failed .file-size { color: #C8443E; opacity: 1; font-weight: 500; }
+    .msg-row.self .file-card.is-failed .file-size { color: #8E2A20; }
+    :root[data-theme="dark"] .file-card.is-failed .file-size { color: #FF9089; }
+    @media (prefers-reduced-motion: reduce) {
+      .image-placeholder.is-skeleton::before,
+      .file-icon.is-skeleton::before { animation: none; display: none; }
+    }
+
     /* ================= 图片全屏预览 ================= */
     .image-viewer {
       position: fixed;
@@ -1409,14 +1655,23 @@
       box-shadow: -2px -2px 3px rgba(0, 0, 0, 0.05);
     }
 
+    .copy-pop-actions {
+      display: inline-flex;
+      align-items: center;
+    }
+
     .copy-pop-btn {
       appearance: none;
       border: 0;
       background: transparent;
       color: #191919;
       height: 38px;
-      padding: 0 20px;
+      padding: 0 15px;
       border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
       font-family: inherit;
       font-size: 15px;
       font-weight: 500;
@@ -1426,6 +1681,30 @@
       white-space: nowrap;
       transition: background 0.15s ease, transform 0.12s ease;
     }
+
+    .copy-pop-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .copy-pop-btn + .copy-pop-btn {
+      position: relative;
+    }
+
+    .copy-pop-btn + .copy-pop-btn::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 0.5px;
+      background: rgba(0, 0, 0, 0.12);
+      pointer-events: none;
+    }
+
+    :root[data-theme="dark"] .copy-pop-btn + .copy-pop-btn::before { background: rgba(255, 255, 255, 0.14); }
 
     .copy-pop-btn:active {
       background: rgba(0, 0, 0, 0.08);
@@ -1875,6 +2154,173 @@
       .settings-drawer { transition: none !important; }
       .settings-layer.open .settings-anim { animation: none !important; }
     }
+
+    /* ================= 返回 / 离开确认：Apple 玻璃弹窗 ================= */
+    .exit-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 130;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(20, 20, 22, 0.24);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .exit-layer.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .exit-dialog {
+      width: min(312px, 100%);
+      padding: 24px 20px 18px;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      background: linear-gradient(
+        158deg,
+        rgba(255, 255, 255, 0.82) 0%,
+        rgba(255, 255, 255, 0.64) 50%,
+        rgba(246, 246, 249, 0.74) 100%
+      );
+      backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
+      -webkit-backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.24),
+        0 8px 20px rgba(0, 0, 0, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.38);
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.92) translateY(8px);
+      transition:
+        transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1),
+        opacity 0.22s ease;
+    }
+
+    .exit-layer.open .exit-dialog {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    :root[data-theme="dark"] .exit-dialog {
+      border-color: rgba(255, 255, 255, 0.14);
+      background: linear-gradient(
+        158deg,
+        rgba(64, 64, 70, 0.72) 0%,
+        rgba(40, 40, 44, 0.68) 50%,
+        rgba(30, 30, 34, 0.76) 100%
+      );
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.55),
+        0 8px 22px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    }
+
+    .exit-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 17px;
+      color: var(--accent-ink);
+      background: linear-gradient(180deg, #F7CC77 0%, var(--accent) 100%);
+      box-shadow:
+        0 8px 20px rgba(206, 142, 34, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .exit-icon svg { width: 25px; height: 25px; display: block; }
+
+    .exit-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text-primary);
+    }
+
+    .exit-desc {
+      margin: 8px 0 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .exit-actions {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .exit-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      width: 100%;
+      height: 46px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .exit-btn:active { transform: scale(0.97); }
+    .exit-btn svg { width: 17px; height: 17px; display: block; }
+
+    .exit-btn-primary {
+      color: var(--accent-ink);
+      background: linear-gradient(180deg, #F7C86A 0%, var(--accent) 100%);
+      box-shadow:
+        0 8px 18px rgba(206, 142, 34, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .exit-btn-primary:hover { filter: brightness(0.97); }
+
+    .exit-btn-danger {
+      color: #D94848;
+      background: rgba(250, 81, 81, 0.1);
+      box-shadow: inset 0 0 0 0.5px rgba(250, 81, 81, 0.26);
+    }
+
+    .exit-btn-danger:hover { background: rgba(250, 81, 81, 0.16); }
+
+    :root[data-theme="dark"] .exit-btn-danger {
+      color: #FF7B76;
+      background: rgba(250, 81, 81, 0.14);
+      box-shadow: inset 0 0 0 0.5px rgba(250, 81, 81, 0.3);
+    }
+
+    .exit-hint {
+      margin: 12px 0 0;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .exit-layer,
+      .exit-dialog { transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2103,9 +2549,39 @@
     <div class="image-viewer-count" id="image-viewer-count"></div>
   </div>
 
+  <!-- 返回 / 离开确认：Apple 玻璃弹窗（点击空白处关闭） -->
+  <div class="exit-layer" id="exit-layer" aria-hidden="true">
+    <div class="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-desc">
+      <div class="exit-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M14.5 4.5H8A2.5 2.5 0 0 0 5.5 7v10A2.5 2.5 0 0 0 8 19.5h6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M10.5 12h9m0 0-3-3m3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <h2 class="exit-title" id="exit-title">要离开当前空间吗？</h2>
+      <p class="exit-desc" id="exit-desc">确认退出将回到登录页；注销登录会同时清除本机加密保存的登录信息。</p>
+      <div class="exit-actions">
+        <button class="exit-btn exit-btn-primary" id="exit-confirm" type="button">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M19 12H5m0 0 4.5-4.5M5 12l4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>确认退出</span>
+        </button>
+        <button class="exit-btn exit-btn-danger" id="exit-logout" type="button">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 4.5v7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            <path d="M7.4 7.3a7.5 7.5 0 1 0 9.2 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          </svg>
+          <span>注销登录</span>
+        </button>
+      </div>
+      <p class="exit-hint">轻点空白处留在当前空间</p>
+    </div>
+  </div>
+
   <div class="copy-layer" id="copy-layer" aria-hidden="true">
     <div class="copy-pop" id="copy-pop" role="menu" aria-label="消息操作" data-placement="top">
-      <button class="copy-pop-btn" id="action-copy" type="button" role="menuitem">复制</button>
+      <div class="copy-pop-actions" id="copy-actions"></div>
       <span class="copy-pop-arrow" id="copy-arrow" aria-hidden="true"></span>
     </div>
   </div>
@@ -2577,12 +3053,25 @@
     const copyLayer = document.getElementById('copy-layer');
     const copyPop = document.getElementById('copy-pop');
     const copyArrow = document.getElementById('copy-arrow');
-    const actionCopy = document.getElementById('action-copy');
+    const copyActionsEl = document.getElementById('copy-actions');
     const toastEl = document.getElementById('toast');
     const LONG_PRESS_MS = 480;
-    let copyPopText = '';
     let copyPopAnchor = null;
     let toastTimer = null;
+
+    // 浮窗与占位图使用的线性图标（纯静态字符串，不拼接任何用户输入）
+    const ICON_COPY =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="11" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M15 9V6.4A2.4 2.4 0 0 0 12.6 4H6.4A2.4 2.4 0 0 0 4 6.4v7.2A2.4 2.4 0 0 0 6.4 16H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    const ICON_LINK =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.4-2.4a4 4 0 0 0-5.66-5.66l-1.1 1.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.4 2.4a4 4 0 0 0 5.66 5.66l1.1-1.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    const ICON_DOWNLOAD =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v10.5m0 0 3.8-3.8M12 14.5l-3.8-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17.5v.7a2.3 2.3 0 0 0 2.3 2.3h9.4a2.3 2.3 0 0 0 2.3-2.3v-.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    const ICON_IMAGE =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2" stroke="currentColor" stroke-width="1.6"/><circle cx="8.7" cy="10" r="1.5" fill="currentColor"/><path d="M5.6 16.6l4.2-3.8 2.8 2.5 2.2-1.9 3.6 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const ICON_BROKEN =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 16.4l3.8-3.4M12 13l2.4-2.1 3.8 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 8.3l5.6 6.4M14.8 8.3l-5.6 6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    const ICON_STACK =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7.5" y="7.5" width="12" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5 15.5V7.8A2.8 2.8 0 0 1 7.8 5h7.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
     function showToast(message) {
       toastEl.textContent = message;
@@ -2698,8 +3187,26 @@
       copyPop.style.setProperty('--origin-y', placement === 'top' ? '100%' : '0%');
     }
 
-    function openActionSheet(text, anchorEl) {
-      copyPopText = String(text || '');
+    // actions: [{ label, icon, run }]，根据内容动态渲染「复制 / 复制链接 / 下载 / 下载全部」
+    function openActionSheet(actions, anchorEl) {
+      if (!Array.isArray(actions) || !actions.length) return;
+      copyActionsEl.innerHTML = '';
+      actions.forEach((action) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-pop-btn';
+        btn.setAttribute('role', 'menuitem');
+        if (action.icon) btn.insertAdjacentHTML('afterbegin', action.icon);
+        const labelEl = document.createElement('span');
+        labelEl.textContent = action.label;
+        btn.appendChild(labelEl);
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeActionSheet();
+          if (typeof action.run === 'function') action.run();
+        });
+        copyActionsEl.appendChild(btn);
+      });
       copyPopAnchor = anchorEl || null;
       copyLayer.classList.remove('open');
       copyLayer.setAttribute('aria-hidden', 'false');
@@ -2743,11 +3250,83 @@
       }
     }
 
-    actionCopy.addEventListener('click', async () => {
-      const ok = await copyText(copyPopText);
-      closeActionSheet();
-      showToast(ok ? '已复制' : '复制失败，请手动长按选择文本');
-    });
+    function createCopyAction(text, label, icon) {
+      return {
+        label,
+        icon,
+        run: async () => {
+          const ok = await copyText(text);
+          showToast(ok ? '已复制' : '复制失败，请手动长按选择文本');
+        }
+      };
+    }
+
+    // ---------------- 图片 / 文件下载（单张与堆叠批量） ----------------
+    function sanitizeFileName(name, fallback) {
+      const base = String(name || '')
+        .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+        .trim();
+      return base || fallback;
+    }
+
+    function triggerObjectDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => {
+        try { URL.revokeObjectURL(url); } catch (_) {}
+      }, 4000);
+    }
+
+    async function downloadAttachment(att) {
+      if (!att || !att.url) return false;
+      const name = sanitizeFileName(att.name, att.kind === 'image' ? '图片.jpg' : '文件');
+      try {
+        const res = await fetch(att.url, { credentials: 'omit' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        triggerObjectDownload(blob, name);
+        return true;
+      } catch (_) {
+        // R2 未开放 GET 跨域时退化为直链打开（新窗口），可长按或右键保存
+        const a = document.createElement('a');
+        a.href = att.url;
+        a.download = name;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return false;
+      }
+    }
+
+    async function downloadAttachments(list) {
+      const items = Array.isArray(list) ? list.filter((a) => a && a.url) : [];
+      if (!items.length) return;
+      const total = items.length;
+      const allImages = items.every((a) => a.kind === 'image');
+      showToast(total > 1 ? `正在下载 ${total} 张图片...` : (allImages ? '开始下载图片...' : '开始下载文件...'));
+      let fallbackCount = 0;
+      for (let i = 0; i < total; i += 1) {
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 280));
+        const ok = await downloadAttachment(items[i]);
+        if (!ok) fallbackCount += 1;
+      }
+      if (fallbackCount > 0) {
+        showToast(fallbackCount === total ? '已在新窗口打开，请长按或右键保存' : '部分文件已在新窗口打开，请手动保存');
+      } else if (total > 1) {
+        showToast(`已下载 ${total} 张图片`);
+      }
+    }
+
     // 点击浮窗外部任意位置收起（全屏透明捕获层，不做模糊遮罩）
     copyLayer.addEventListener('click', (e) => {
       if (e.target === copyLayer) closeActionSheet();
@@ -2759,6 +3338,9 @@
         if (e.key === 'ArrowRight') return stepViewer(1);
         return;
       }
+      if (e.key === 'Escape' && exitDialogOpen) {
+        return closeExitDialog();
+      }
       if (e.key === 'Escape') {
         closeActionSheet();
         closeSettings();
@@ -2768,7 +3350,7 @@
     });
 
     // 长按绑定：鼠标按住 / 触控长按 480ms 触发，滑动或提前松手则取消
-    function bindBubbleLongPress(bubble, text) {
+    function bindLongPress(el, getActions) {
       let timer = null;
       let startX = 0;
       let startY = 0;
@@ -2782,7 +3364,12 @@
         }
       };
 
-      bubble.addEventListener('pointerdown', (e) => {
+      const open = () => {
+        const actions = typeof getActions === 'function' ? getActions() : getActions;
+        openActionSheet(actions, el);
+      };
+
+      el.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         cancel();
         triggered = false;
@@ -2795,31 +3382,32 @@
           if (navigator.vibrate) {
             try { navigator.vibrate(8); } catch (_) {}
           }
-          openActionSheet(text, bubble);
+          open();
         }, LONG_PRESS_MS);
       });
 
-      bubble.addEventListener('pointermove', (e) => {
+      el.addEventListener('pointermove', (e) => {
         if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel();
       });
 
       ['pointerup', 'pointercancel', 'pointerleave'].forEach((evt) => {
-        bubble.addEventListener(evt, cancel);
+        el.addEventListener(evt, cancel);
       });
 
       // 移动端长按会弹系统菜单：拦掉并交给自定义面板；桌面端右键同样可用
-      bubble.addEventListener('contextmenu', (e) => {
+      el.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         if (!triggered) {
           cancel();
-          openActionSheet(text, bubble);
+          open();
         }
       });
 
-      // 长按松手后可能伴随一次 click（尤其是点到链接），阻止它顺带触发跳转
-      bubble.addEventListener('click', (e) => {
+      // 长按松手后可能伴随一次 click（例如图片查看或链接跳转），阻止它顺带触发
+      el.addEventListener('click', (e) => {
         if (Date.now() < suppressClickUntil) {
           e.preventDefault();
+          e.stopImmediatePropagation();
           e.stopPropagation();
         }
       }, true);
@@ -2874,30 +3462,80 @@
       return card;
     }
 
-    // 图片网格（1 张大图 / 2、4 张两列 / 其余三列九宫格），点击进入全屏预览
-    function buildImageGrid(images) {
-      const grid = document.createElement('div');
-      grid.className = `image-grid count-${Math.min(images.length, 9)}`;
-      images.forEach((att, idx) => {
-        const cell = document.createElement('button');
-        cell.type = 'button';
-        cell.className = 'image-cell';
-        cell.setAttribute('aria-label', `查看图片 ${idx + 1}`);
-        const img = document.createElement('img');
-        img.alt = att.name || '图片';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.draggable = false;
-        img.src = att.url;
-        img.addEventListener('error', () => cell.classList.add('img-error'));
-        cell.appendChild(img);
-        cell.addEventListener('click', (e) => {
-          e.stopPropagation();
-          openImageViewer(images, idx);
-        });
-        grid.appendChild(cell);
+    // 单张图片消息：点击进入全屏预览，加载失败显示占位提示
+    function buildSingleImage(att) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'media-single';
+      btn.setAttribute('aria-label', '查看图片');
+      const img = document.createElement('img');
+      img.alt = att.name || '图片';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.draggable = false;
+      img.src = att.url;
+      img.addEventListener('error', () => {
+        if (btn.classList.contains('img-error')) return;
+        btn.classList.add('img-error');
+        const tip = document.createElement('span');
+        tip.className = 'media-error';
+        tip.innerHTML = `${ICON_BROKEN}<span>图片加载失败</span>`;
+        btn.appendChild(tip);
       });
-      return grid;
+      btn.appendChild(img);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openImageViewer([att], 0);
+      });
+      return btn;
+    }
+
+    // 多张图片消息：微信风格卡片堆叠，前层展示第一张，后层扇形错位，右下角显示张数
+    function buildImageStack(images) {
+      const stack = document.createElement('button');
+      stack.type = 'button';
+      stack.className = 'image-stack';
+      stack.setAttribute('aria-label', `查看 ${images.length} 张图片`);
+
+      const layers = Math.min(images.length - 1, 2);
+      for (let i = layers; i >= 1; i -= 1) {
+        const layer = document.createElement('span');
+        layer.className = `image-stack-layer layer-back${i}`;
+        stack.appendChild(layer);
+      }
+
+      const front = document.createElement('span');
+      front.className = 'image-stack-front';
+      const img = document.createElement('img');
+      img.alt = images[0].name || '图片';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.draggable = false;
+      img.src = images[0].url;
+      img.addEventListener('error', () => {
+        if (front.classList.contains('img-error')) return;
+        front.classList.add('img-error');
+        const tip = document.createElement('span');
+        tip.className = 'media-error';
+        tip.innerHTML = `${ICON_BROKEN}<span>图片加载失败</span>`;
+        front.appendChild(tip);
+      });
+      front.appendChild(img);
+      stack.appendChild(front);
+
+      const count = document.createElement('span');
+      count.className = 'image-stack-count';
+      count.innerHTML = ICON_STACK;
+      const countText = document.createElement('span');
+      countText.textContent = `${images.length} 张`;
+      count.appendChild(countText);
+      stack.appendChild(count);
+
+      stack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openImageViewer(images, 0);
+      });
+      return stack;
     }
 
     // 渲染单条消息（自动合并 5 分钟内的时间戳 + 去重）
@@ -2951,7 +3589,7 @@
 
       if (imageAtts.length) {
         bubble.classList.add('bubble-media');
-        bubble.appendChild(buildImageGrid(imageAtts));
+        bubble.appendChild(imageAtts.length === 1 ? buildSingleImage(imageAtts[0]) : buildImageStack(imageAtts));
       }
       if (fileAtts.length) {
         bubble.classList.add('bubble-file');
@@ -2969,9 +3607,27 @@
         }
       }
 
-      // 有文字复制文字；纯图片 / 文件则复制其访问链接
-      const copyValue = hasText ? rawText : attachments.map((a) => a.url).join('\n');
-      bindBubbleLongPress(bubble, copyValue);
+      // 长按动作：图片/文件可下载（堆叠可批量下载），文字可复制；纯图片/文件也可复制链接
+      const actions = [];
+      if (imageAtts.length) {
+        actions.push({
+          label: imageAtts.length > 1 ? `下载全部 (${imageAtts.length} 张)` : '下载',
+          icon: ICON_DOWNLOAD,
+          run: () => downloadAttachments(imageAtts)
+        });
+      } else if (fileAtts.length) {
+        actions.push({
+          label: fileAtts.length > 1 ? `下载全部 (${fileAtts.length} 个)` : '下载',
+          icon: ICON_DOWNLOAD,
+          run: () => downloadAttachments(fileAtts)
+        });
+      }
+      if (hasText) {
+        actions.push(createCopyAction(rawText, '复制', ICON_COPY));
+      } else if (attachments.length) {
+        actions.push(createCopyAction(attachments.map((a) => a.url).join('\n'), '复制链接', ICON_LINK));
+      }
+      bindLongPress(bubble, () => actions);
 
       contentWrap.appendChild(bubble);
       row.appendChild(avatar);
@@ -3079,6 +3735,7 @@
       document.getElementById('room-title').textContent = currentUser;
       loginView.classList.add('hidden');
       chatView.classList.remove('hidden');
+      pushHistoryGuard();
 
       msgBox.innerHTML = '<div class="empty-tip">正在同步最近 7 天消息...</div>';
 
@@ -3266,6 +3923,7 @@
     // 真正离开聊天室（断开 Ably、回到登录页）
     function leaveChat() {
       closeSettings(true);
+      closeExitDialog();
       setOnlineOpen(false);
       if (ablyClient) {
         try { ablyClient.close(); } catch (_) {}
@@ -3300,6 +3958,84 @@
       roomInput.value = '';
       setTimeout(() => { roomInput.focus(); }, 60);
       showToast('已退出登录并清除本机记录');
+    });
+
+    // ---------------- 返回 / 离开确认弹窗（防止误触） ----------------
+    const exitLayer = document.getElementById('exit-layer');
+    const exitConfirmBtn = document.getElementById('exit-confirm');
+    const exitLogoutBtn = document.getElementById('exit-logout');
+    let exitDialogOpen = false;
+    let exitGuardSuspended = false;
+
+    function pushHistoryGuard() {
+      if (exitGuardSuspended) return;
+      try {
+        if (!history.state || history.state.wxSpaceGuard !== true) {
+          history.pushState({ wxSpaceGuard: true }, '', location.href);
+        }
+      } catch (_) {}
+    }
+
+    function openExitDialog() {
+      if (exitDialogOpen) return;
+      closeActionSheet();
+      closeSettings(true);
+      setOnlineOpen(false);
+      closeImageViewer();
+      setEmojiPanel(false);
+      setAttachPanel(false);
+      exitDialogOpen = true;
+      exitLayer.classList.add('open');
+      exitLayer.setAttribute('aria-hidden', 'false');
+      setTimeout(() => {
+        if (!exitDialogOpen) return;
+        try { exitConfirmBtn.focus({ preventScroll: true }); } catch (_) {}
+      }, 80);
+    }
+
+    function closeExitDialog() {
+      if (!exitDialogOpen) return;
+      exitDialogOpen = false;
+      exitLayer.classList.remove('open');
+      exitLayer.setAttribute('aria-hidden', 'true');
+    }
+
+    // 点击空白玻璃背景关闭弹窗
+    exitLayer.addEventListener('click', (e) => {
+      if (e.target === exitLayer) closeExitDialog();
+    });
+
+    // 用户按浏览器返回 / 手势返回：留在当前页并弹出确认，避免误触直接离开
+    window.addEventListener('popstate', () => {
+      const inSpace = !chatView.classList.contains('hidden');
+      if (!inSpace || exitGuardSuspended) return;
+      try {
+        history.pushState({ wxSpaceGuard: true }, '', location.href);
+      } catch (_) {}
+      openExitDialog();
+    });
+
+    // 确认退出：回到登录页，保留本机登录记录；若有上一页则退回上一页
+    exitConfirmBtn.addEventListener('click', () => {
+      closeExitDialog();
+      exitGuardSuspended = true;
+      leaveChat();
+      try { history.back(); } catch (_) {}
+      setTimeout(() => { exitGuardSuspended = false; }, 700);
+      showToast('已退出空间，7 天内再次打开仍会自动进入');
+    });
+
+    // 注销登录：清除本机加密登录信息，停留在登录页
+    exitLogoutBtn.addEventListener('click', async () => {
+      closeExitDialog();
+      exitGuardSuspended = true;
+      await clearAuth();
+      leaveChat();
+      try { history.replaceState({}, '', location.href); } catch (_) {}
+      roomInput.value = '';
+      setTimeout(() => { roomInput.focus(); }, 80);
+      setTimeout(() => { exitGuardSuspended = false; }, 400);
+      showToast('已注销登录并清除本机记录');
     });
 
     // 关闭页面时主动断开，让其他成员尽快看到自己离线
@@ -3740,44 +4476,83 @@
       return data.message;
     }
 
+    // 图片占位：count=1 单图骨架；count>1 堆叠骨架；失败时保留占位并显示破图图标
+    function createImagePlaceholder(count, options = {}) {
+      const failed = Boolean(options.failed);
+      const multi = count > 1;
+      const root = document.createElement('div');
+      root.className = multi ? 'image-stack is-placeholder' : 'media-single is-placeholder';
+      if (failed) root.classList.add('is-failed');
+      root.setAttribute('aria-label', options.label || (failed ? '发送失败' : '图片发送中'));
+
+      if (multi) {
+        for (let i = Math.min(count - 1, 2); i >= 1; i -= 1) {
+          const layer = document.createElement('span');
+          layer.className = `image-stack-layer layer-back${i}`;
+          root.appendChild(layer);
+        }
+      }
+
+      const inner = document.createElement('div');
+      inner.className = 'image-placeholder';
+      inner.classList.add(failed ? 'is-failed' : 'is-skeleton');
+      const glyph = document.createElement('span');
+      glyph.className = 'placeholder-glyph';
+      glyph.innerHTML = failed ? ICON_BROKEN : ICON_IMAGE;
+      const status = document.createElement('div');
+      status.className = 'placeholder-status';
+      const pill = document.createElement('span');
+      pill.className = 'placeholder-pill';
+      pill.textContent = options.label || (failed ? '发送失败' : '准备上传...');
+      status.appendChild(pill);
+      inner.append(glyph, status);
+
+      if (multi) {
+        const front = document.createElement('span');
+        front.className = 'image-stack-front';
+        front.appendChild(inner);
+        root.appendChild(front);
+        const badge = document.createElement('span');
+        badge.className = 'image-stack-count';
+        badge.innerHTML = ICON_STACK;
+        const badgeText = document.createElement('span');
+        badgeText.textContent = `${count} 张`;
+        badge.appendChild(badgeText);
+        root.appendChild(badge);
+      } else {
+        root.appendChild(inner);
+      }
+
+      return { el: root, inner, glyph, pill, multi, count };
+    }
+
+    function setImagePlaceholderFailed(placeholder, label) {
+      placeholder.el.classList.add('is-failed');
+      placeholder.inner.classList.remove('is-skeleton');
+      placeholder.inner.classList.add('is-failed');
+      placeholder.glyph.innerHTML = ICON_BROKEN;
+      placeholder.pill.textContent = label || '发送失败';
+    }
+
     async function uploadAndSendImages(files) {
       const room = currentRoom;
       if (!room || !files.length) return;
+      const count = files.length;
 
+      // 先把占位消息放进聊天区，再开始预签名与直传
       const { row, wrap } = createSelfPendingRow();
       const bubble = document.createElement('div');
       bubble.className = 'bubble bubble-media pending-bubble';
-      const grid = document.createElement('div');
-      grid.className = `image-grid count-${Math.min(files.length, 9)}`;
-      const previews = [];
-      const cells = files.map((file) => {
-        const cell = document.createElement('div');
-        cell.className = 'image-cell is-uploading';
-        const img = document.createElement('img');
-        img.alt = '';
-        img.draggable = false;
-        const objectUrl = URL.createObjectURL(file);
-        previews.push(objectUrl);
-        img.src = objectUrl;
-        const mask = document.createElement('div');
-        mask.className = 'upload-mask';
-        const pct = document.createElement('span');
-        pct.className = 'upload-pct';
-        pct.textContent = '0%';
-        mask.appendChild(pct);
-        cell.append(img, mask);
-        grid.appendChild(cell);
-        return { cell, mask, pct };
-      });
-      bubble.appendChild(grid);
+      const placeholder = createImagePlaceholder(count);
+      bubble.appendChild(placeholder.el);
       wrap.appendChild(bubble);
       msgBox.scrollTop = msgBox.scrollHeight;
 
-      const cleanup = () => {
-        row.remove();
-        previews.forEach((u) => {
-          try { URL.revokeObjectURL(u); } catch (_) {}
-        });
+      const progress = new Array(count).fill(0);
+      const updateProgress = () => {
+        const total = progress.reduce((sum, value) => sum + value, 0);
+        const pct = Math.round(Math.max(0, Math.min(1, total / count)) * 100);
+        placeholder.pill.textContent = `上传中 ${pct}%`;
       };
 
       let targets;
@@ -3787,12 +4562,16 @@
           files.map((f) => ({ kind: 'image', name: f.name, size: f.size, type: f.type }))
         );
       } catch (err) {
-        cleanup();
-        if (currentRoom === room) showToast(err.message || '上传准备失败，请稍后重试');
+        if (currentRoom !== room) {
+          row.remove();
+          return;
+        }
+        setImagePlaceholderFailed(placeholder);
+        showToast(err.message || '上传准备失败，请稍后重试');
         return;
       }
       if (currentRoom !== room) {
-        cleanup();
+        row.remove();
         return;
       }
 
@@ -3801,13 +4580,12 @@
           const target = targets[idx];
           if (!target) return Promise.resolve({ ok: false, error: new Error('上传准备失败') });
           return putFileToR2(file, target, (p) => {
-            const pct = Math.round(Math.max(0, Math.min(1, p)) * 100);
-            cells[idx].pct.textContent = `${pct}%`;
+            progress[idx] = Math.max(0, Math.min(1, p));
+            updateProgress();
           })
             .then(() => {
-              cells[idx].cell.classList.remove('is-uploading');
-              cells[idx].cell.classList.add('is-done');
-              cells[idx].mask.remove();
+              progress[idx] = 1;
+              updateProgress();
               return {
                 ok: true,
                 attachment: {
@@ -3823,27 +4601,52 @@
         })
       );
 
+      if (currentRoom !== room) {
+        row.remove();
+        return;
+      }
       const okAttachments = results.filter((r) => r.ok).map((r) => r.attachment);
       const failCount = results.length - okAttachments.length;
-      if (!okAttachments.length || currentRoom !== room) {
-        cleanup();
-        if (currentRoom === room) {
-          const firstErr = results.find((r) => !r.ok && r.error);
-          showToast(firstErr?.error?.message || '图片上传失败，请稍后重试');
-        }
+
+      if (!okAttachments.length) {
+        const firstErr = results.find((r) => !r.ok && r.error);
+        setImagePlaceholderFailed(placeholder);
+        showToast(firstErr?.error?.message || '图片上传失败，请稍后重试');
         return;
       }
 
+      placeholder.pill.textContent = '发送中...';
+      let sent;
       try {
-        const sent = await sendAttachmentMessage(room, okAttachments);
-        cleanup();
-        if (currentRoom === room) {
-          appendMessage(sent);
-          if (failCount > 0) showToast(`${failCount} 张图片上传失败，其余已发送`);
-        }
+        sent = await sendAttachmentMessage(room, okAttachments);
       } catch (err) {
-        cleanup();
-        if (currentRoom === room) showToast(err.message || '发送失败，请稍后重试');
+        if (currentRoom === room) {
+          setImagePlaceholderFailed(placeholder);
+          showToast(err.message || '发送失败，请稍后重试');
+        }
+        return;
+      }
+      if (currentRoom !== room) {
+        row.remove();
+        return;
+      }
+
+      row.remove();
+      appendMessage(sent);
+
+      if (failCount > 0) {
+        // 部分失败：成功的那条已发出，失败的用失败占位图留在消息末尾
+        const failedRow = createSelfPendingRow();
+        const failedBubble = document.createElement('div');
+        failedBubble.className = 'bubble bubble-media pending-bubble';
+        const failedPlaceholder = createImagePlaceholder(failCount, {
+          failed: true,
+          label: failCount > 1 ? `${failCount} 张发送失败` : '发送失败'
+        });
+        failedBubble.appendChild(failedPlaceholder.el);
+        failedRow.wrap.appendChild(failedBubble);
+        msgBox.scrollTop = msgBox.scrollHeight;
+        showToast(`${failCount} 张图片上传失败，其余已发送`);
       }
     }
 
@@ -3851,11 +4654,14 @@
       const room = currentRoom;
       if (!room || !file) return;
 
+      // 先把文件占位卡片放进聊天区（骨架图标 + 进度条）
       const { row, wrap } = createSelfPendingRow();
       const bubble = document.createElement('div');
       bubble.className = 'bubble bubble-file pending-bubble';
       const card = document.createElement('div');
-      card.className = 'file-card';
+      card.className = 'file-card is-pending';
+      const icon = createFileIconEl();
+      icon.classList.add('is-skeleton');
       const meta = document.createElement('span');
       meta.className = 'file-meta';
       const nameEl = document.createElement('span');
@@ -3863,9 +4669,9 @@
       nameEl.textContent = file.name || '未命名文件';
       const sizeEl = document.createElement('span');
       sizeEl.className = 'file-size';
-      sizeEl.textContent = `0% · ${formatBytes(file.size)}`;
+      sizeEl.textContent = `准备上传... · ${formatBytes(file.size)}`;
       meta.append(nameEl, sizeEl);
-      card.append(createFileIconEl(), meta);
+      card.append(icon, meta);
       const bar = document.createElement('div');
       bar.className = 'upload-bar';
       const fill = document.createElement('span');
@@ -3875,7 +4681,15 @@
       wrap.appendChild(bubble);
       msgBox.scrollTop = msgBox.scrollHeight;
 
-      const cleanup = () => row.remove();
+      const markFailed = (message) => {
+        card.classList.remove('is-pending');
+        card.classList.add('is-failed');
+        icon.classList.remove('is-skeleton');
+        icon.innerHTML = ICON_BROKEN;
+        sizeEl.textContent = '发送失败';
+        bar.remove();
+        if (currentRoom === room) showToast(message || '文件上传失败，请稍后重试');
+      };
 
       let target;
       try {
@@ -3885,12 +4699,12 @@
         target = targets[0];
         if (!target) throw new Error('上传准备失败，请稍后重试');
       } catch (err) {
-        cleanup();
-        if (currentRoom === room) showToast(err.message || '上传准备失败，请稍后重试');
+        if (currentRoom === room) markFailed(err.message);
+        else row.remove();
         return;
       }
       if (currentRoom !== room) {
-        cleanup();
+        row.remove();
         return;
       }
 
@@ -3901,17 +4715,18 @@
           fill.style.width = `${pct}%`;
         });
         if (currentRoom !== room) {
-          cleanup();
+          row.remove();
           return;
         }
+        sizeEl.textContent = `发送中... · ${formatBytes(file.size)}`;
         const sent = await sendAttachmentMessage(room, [
           { kind: 'file', key: target.key, name: target.name, size: target.size, mime: target.mime }
         ]);
-        cleanup();
+        row.remove();
         if (currentRoom === room) appendMessage(sent);
       } catch (err) {
-        cleanup();
-        if (currentRoom === room) showToast(err.message || '文件上传失败，请稍后重试');
+        if (currentRoom === room) markFailed(err.message || '文件上传失败，请稍后重试');
+        else row.remove();
       }
     }
 
