@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>轻聊 · 7天阅后即焚聊天室</title>
+  <!-- 极速引入 Ably 浏览器端 SDK（自带边缘加速与断线自动补发） -->
+  <script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+  <style>
+    :root {
+      /* 微信经典语义色 + Apple HIG 现代毛玻璃质感变量 */
+      --wx-green: #07C160;
+      --wx-green-hover: #06AD56;
+      --wx-bubble-self: #95EC69;
+      --wx-bubble-other: rgba(255, 255, 255, 0.88);
+      --bg-canvas: #EDEDED;
+      --glass-surface: rgba(247, 247, 247, 0.72);
+      --glass-card: rgba(255, 255, 255, 0.76);
+      --glass-border: rgba(255, 255, 255, 0.55);
+      --hairline: rgba(0, 0, 0, 0.08);
+      --text-primary: #191919;
+      --text-secondary: #7F7F7F;
+      --text-muted: #B2B2B2;
+      --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+      --radius-card: 22px;
+      --radius-bubble: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --wx-bubble-self: #28B561;
+        --wx-bubble-other: rgba(44, 44, 46, 0.85);
+        --bg-canvas: #111111;
+        --glass-surface: rgba(28, 28, 30, 0.75);
+        --glass-card: rgba(36, 36, 38, 0.78);
+        --glass-border: rgba(255, 255, 255, 0.12);
+        --hairline: rgba(255, 255, 255, 0.08);
+        --text-primary: #F2F2F7;
+        --text-secondary: #98989D;
+        --text-muted: #636366;
+        --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-canvas);
+      /* 柔和动态氛围背景，衬托 HIG 亚克力玻璃透光效果 */
+      background-image:
+        radial-gradient(at 15% 10%, rgba(7, 193, 96, 0.14) 0px, transparent 50%),
+        radial-gradient(at 85% 90%, rgba(16, 174, 255, 0.12) 0px, transparent 50%);
+      overflow: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 外层桌面端居中容器，移动端全屏 */
+    .app-shell {
+      width: 100%;
+      max-width: 760px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--glass-surface);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+    }
+
+    @media (min-width: 768px) {
+      body {
+        padding: 20px;
+      }
+      .app-shell {
+        height: calc(100dvh - 40px);
+        border-radius: 24px;
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow-soft);
+        overflow: hidden;
+      }
+    }
+
+    /* ================= 视图 1：HIG 玻璃登录卡片 ================= */
+    #login-view {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 32px 28px;
+      background: var(--glass-card);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .brand-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #09D36B 0%, #06AD56 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 18px;
+      box-shadow: 0 8px 20px rgba(7, 193, 96, 0.28);
+      color: #fff;
+    }
+
+    .login-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 600;
+      text-align: center;
+      letter-spacing: -0.3px;
+    }
+
+    .login-sub {
+      margin: 0 0 24px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      padding-left: 4px;
+    }
+
+    .hig-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 15px;
+      color: var(--text-primary);
+      background: rgba(120, 120, 128, 0.1);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .hig-input:focus {
+      background: var(--wx-bubble-other);
+      border-color: var(--wx-green);
+      box-shadow: 0 0 0 3px rgba(7, 193, 96, 0.16);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 46px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 12px;
+      background: var(--wx-green);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--wx-green-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    /* ================= 视图 2：微信结构 + 毛玻璃聊天界面 ================= */
+    #chat-view {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    /* 顶部磨砂导航栏 (仿微信顶栏 + iOS 毛玻璃) */
+    .chat-header {
+      height: 56px;
+      padding: 0 16px;
+      padding-top: env(safe-area-inset-top);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--glass-surface);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-bottom: 0.5px solid var(--hairline);
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .room-title {
+      font-size: 17px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(7, 193, 96, 0.12);
+      color: var(--wx-green);
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--wx-green);
+    }
+
+    .status-pill.offline {
+      background: rgba(255, 149, 0, 0.15);
+      color: #FF9500;
+    }
+    .status-pill.offline .status-dot {
+      background: #FF9500;
+    }
+
+    .btn-ghost {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 0.5px solid var(--hairline);
+      background: rgba(120, 120, 128, 0.1);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(120, 120, 128, 0.18);
+    }
+
+    /* 消息滚动区 */
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    /* 微信居中时间胶囊 */
+    .time-divider {
+      align-self: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: rgba(120, 120, 128, 0.12);
+      padding: 3px 10px;
+      border-radius: 6px;
+      margin: 4px 0;
+    }
+
+    /* 单条消息行（微信左右对齐） */
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: 82%;
+      animation: msgPop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .msg-row.self {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .msg-row.other {
+      align-self: flex-start;
+    }
+
+    /* 微信圆角矩形头像 (6px-8px 圆角) */
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      user-select: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .msg-content-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .msg-row.self .msg-content-wrap {
+      align-items: flex-end;
+    }
+
+    .sender-name {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      padding: 0 2px;
+    }
+
+    /* 微信聊天气泡 + 玻璃微光泽 */
+    .bubble {
+      position: relative;
+      padding: 10px 14px;
+      font-size: 15px;
+      line-height: 1.48;
+      border-radius: var(--radius-bubble);
+      word-wrap: break-word;
+      word-break: break-word;
+      white-space: pre-wrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .msg-row.other .bubble {
+      background: var(--wx-bubble-other);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 0.5px solid var(--glass-border);
+      border-top-left-radius: 4px;
+      color: var(--text-primary);
+    }
+
+    .msg-row.self .bubble {
+      background: var(--wx-bubble-self);
+      border-top-right-radius: 4px;
+      color: #111111;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .msg-row.self .bubble {
+        color: #FFFFFF;
+      }
+    }
+
+    /* 底部玻璃输入栏 (仿微信底部栏) */
+    .chat-footer {
+      padding: 10px 12px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      background: var(--glass-surface);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border-top: 0.5px solid var(--hairline);
+      flex-shrink: 0;
+    }
+
+    #chat-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .input-wrap {
+      flex: 1;
+      background: var(--wx-bubble-other);
+      border: 0.5px solid var(--hairline);
+      border-radius: 18px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      transition: border-color 0.15s;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--wx-green);
+    }
+
+    #msg-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 15px;
+      line-height: 1.4;
+      max-height: 100px;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .btn-send {
+      height: 38px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 18px;
+      background: var(--wx-green);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.15s;
+    }
+
+    .btn-send:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-send:not(:disabled):active {
+      transform: scale(0.95);
+    }
+
+    .empty-tip {
+      margin: auto;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes msgPop {
+      from { opacity: 0; transform: scale(0.96) translateY(4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- 视图 1：登录视图 -->
+    <section id="login-view">
+      <div class="login-card">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8.5 11.5a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm7 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zM12 3C6.48 3 2 6.92 2 11.75c0 2.66 1.38 5.04 3.55 6.64-.15 1.15-.66 2.38-1.38 3.22-.18.21-.03.54.25.5 1.66-.24 3.43-.88 4.67-1.66.93.24 1.91.37 2.91.37 5.52 0 10-3.92 10-8.75S17.52 3 12 3z"/>
+          </svg>
+        </div>
+        <h1 class="login-title">轻聊空间</h1>
+        <p class="login-sub">消息云端加密留存 7 天 · 到期自动销毁</p>
+
+        <form id="login-form">
+          <div class="field-group">
+            <label class="field-label" for="username-input">你的昵称</label>
+            <input class="hig-input" type="text" id="username-input" placeholder="例如：林深 / Alex" required maxlength="20" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="room-input">房间暗号（相同暗号进入同一频道）</label>
+            <input class="hig-input" type="text" id="room-input" placeholder="默认：lobby" value="lobby" required maxlength="32" autocomplete="off" />
+          </div>
+          <button class="btn-primary" type="submit">进入聊天室</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 视图 2：聊天视图 -->
+    <section id="chat-view" class="hidden">
+      <header class="chat-header">
+        <div class="header-left">
+          <span class="room-title" id="room-title">lobby</span>
+          <span class="status-pill offline" id="conn-status">
+            <span class="status-dot"></span>
+            <span id="conn-text">连接中</span>
+          </span>
+        </div>
+        <button class="btn-ghost" id="logout-btn" type="button">切换房间</button>
+      </header>
+
+      <main id="messages" aria-live="polite"></main>
+
+      <footer class="chat-footer">
+        <form id="chat-form">
+          <div class="input-wrap">
+            <textarea id="msg-input" rows="1" placeholder="发消息... (Enter 发送，Shift+Enter 换行)" maxlength="1000"></textarea>
+          </div>
+          <button class="btn-send" id="send-btn" type="submit" disabled>发送</button>
+        </form>
+      </footer>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 【重要配置】请将下方替换为你 Ably 后台创建的「仅勾选 subscribe 权限」的只读 Key
+    // =========================================================================
+    const ABLY_SUBSCRIBE_KEY = 'KXhtBg.RyPOBg:W1okS_wQXHdEbhUHOU9vGhXpa-g8ypk8mqu4yMgtYcw';
+
+    const AVATAR_COLORS = ['#07C160', '#10AEFF', '#FA5151', '#FF9500', '#6467F0', '#00BFA5'];
+
+    const loginView = document.getElementById('login-view');
+    const chatView = document.getElementById('chat-view');
+    const msgBox = document.getElementById('messages');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+    const connStatus = document.getElementById('conn-status');
+    const connText = document.getElementById('conn-text');
+
+    let currentUser = '';
+    let currentRoom = '';
+    let currentAvatarColor = '#07C160';
+    let ablyClient = null;
+    let lastRenderTimestamp = 0;
+    const renderedIds = new Set();
+
+    // 根据昵称生成固定莫兰迪/微信色系头像底色
+    function pickAvatarColor(name) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+    }
+
+    // 格式化微信风格时间标签
+    function formatWeChatTime(ts) {
+      const date = new Date(ts);
+      const now = new Date();
+      const timeStr = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const isToday = date.toDateString() === now.toDateString();
+      if (isToday) return timeStr;
+      return `${date.getMonth() + 1}月${date.getDate()}日 ${timeStr}`;
+    }
+
+    // 渲染单条消息（自动合并 5 分钟内的时间戳 + 去重）
+    function appendMessage(msg) {
+      if (!msg || !msg.id || renderedIds.has(msg.id)) return;
+      renderedIds.add(msg.id);
+
+      const emptyTip = msgBox.querySelector('.empty-tip');
+      if (emptyTip) emptyTip.remove();
+
+      // 超过 5 分钟插入一条微信风格时间胶囊
+      if (msg.timestamp - lastRenderTimestamp > 5 * 60 * 1000) {
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'time-divider';
+        timeDiv.textContent = formatWeChatTime(msg.timestamp);
+        msgBox.appendChild(timeDiv);
+      }
+      lastRenderTimestamp = msg.timestamp;
+
+      const isSelf = msg.sender === currentUser;
+      const row = document.createElement('div');
+      row.className = `msg-row ${isSelf ? 'self' : 'other'}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.style.backgroundColor = msg.avatarColor || pickAvatarColor(msg.sender);
+      avatar.textContent = Array.from(msg.sender)[0]?.toUpperCase() || '?';
+
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'msg-content-wrap';
+
+      if (!isSelf) {
+        const nameEl = document.createElement('div');
+        nameEl.className = 'sender-name';
+        nameEl.textContent = msg.sender;
+        contentWrap.appendChild(nameEl);
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = msg.text; // 使用 textContent 天然免疫 XSS 注入
+
+      contentWrap.appendChild(bubble);
+      row.appendChild(avatar);
+      row.appendChild(contentWrap);
+      msgBox.appendChild(row);
+
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    // 更新顶部连接状态指示灯
+    function setConnectionState(online, label) {
+      connStatus.classList.toggle('offline', !online);
+      connText.textContent = label;
+    }
+
+    // 核心视图切换：进入聊天室
+    async function enterChat(user, room) {
+      currentUser = user;
+      currentRoom = room;
+      currentAvatarColor = pickAvatarColor(user);
+      renderedIds.clear();
+      lastRenderTimestamp = 0;
+
+      document.getElementById('room-title').textContent = `${room}`;
+      loginView.classList.add('hidden');
+      chatView.classList.remove('hidden');
+
+      msgBox.innerHTML = '<div class="empty-tip">正在同步最近 7 天消息...</div>';
+
+      // 1. 拉取 Upstash Redis 中的 7 天历史消息
+      try {
+        const res = await fetch(`/api/messages?roomId=${encodeURIComponent(room)}`);
+        const list = await res.json();
+        msgBox.innerHTML = '';
+        if (!Array.isArray(list) || list.length === 0) {
+          msgBox.innerHTML = '<div class="empty-tip">暂无历史消息<br/>发送第一条消息开始聊天（记录保留 7 天）</div>';
+        } else {
+          list.forEach(appendMessage);
+        }
+      } catch (err) {
+        msgBox.innerHTML = '<div class="empty-tip">历史消息加载失败，请检查网络或刷新重试</div>';
+      }
+
+      // 2. 建立 Ably WebSocket 实时订阅
+      if (ablyClient) {
+        try { ablyClient.close(); } catch (_) {}
+      }
+
+      if (!ABLY_SUBSCRIBE_KEY || ABLY_SUBSCRIBE_KEY.includes('你的_ABLY')) {
+        setConnectionState(false, '未填Ably密钥');
+        return;
+      }
+
+      ablyClient = new Ably.Realtime({
+        key: ABLY_SUBSCRIBE_KEY,
+        disconnectedRetryTimeout: 3000
+      });
+
+      ablyClient.connection.on('connected', () => setConnectionState(true, '实时已连接'));
+      ablyClient.connection.on('connecting', () => setConnectionState(false, '连接中'));
+      ablyClient.connection.on('disconnected', () => setConnectionState(false, '重连中'));
+      ablyClient.connection.on('failed', () => setConnectionState(false, '连接失败'));
+
+      const channel = ablyClient.channels.get(`room-${room}`);
+      channel.subscribe('new-message', (message) => {
+        appendMessage(message.data);
+      });
+    }
+
+    // 退出/切换房间
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('wx_hig_chat_session');
+      if (ablyClient) {
+        try { ablyClient.close(); } catch (_) {}
+        ablyClient = null;
+      }
+      chatView.classList.add('hidden');
+      loginView.classList.remove('hidden');
+    });
+
+    // 登录表单提交
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = document.getElementById('username-input').value.trim();
+      const room = document.getElementById('room-input').value.trim() || 'lobby';
+      if (!user) return;
+      localStorage.setItem('wx_hig_chat_session', JSON.stringify({ user, room }));
+      enterChat(user, room);
+    });
+
+    // 输入框自适应高度与发送按钮状态
+    msgInput.addEventListener('input', () => {
+      sendBtn.disabled = !msgInput.value.trim();
+      msgInput.style.height = 'auto';
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 100) + 'px';
+    });
+
+    // 支持 Enter 发送，Shift + Enter 换行（微信桌面端一致交互）
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (msgInput.value.trim()) {
+          document.getElementById('chat-form').requestSubmit();
+        }
+      }
+    });
+
+    // 发送消息逻辑（乐观 UI + 后端持久化广播）
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      msgInput.value = '';
+      msgInput.style.height = 'auto';
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            roomId: currentRoom,
+            sender: currentUser,
+            avatarColor: currentAvatarColor,
+            text
+          })
+        });
+        const data = await res.json();
+        // 即使 Ably 推送延迟，接口返回后立即渲染并依靠 renderedIds 自动去重
+        if (data.success && data.message) {
+          appendMessage(data.message);
+        }
+      } catch (err) {
+        alert('发送失败，请检查网络连接');
+        msgInput.value = text;
+        sendBtn.disabled = false;
+      }
+    });
+
+    // 页面首次打开时自动恢复上次会话
+    const saved = localStorage.getItem('wx_hig_chat_session');
+    if (saved) {
+      try {
+        const { user, room } = JSON.parse(saved);
+        if (user && room) {
+          document.getElementById('username-input').value = user;
+          document.getElementById('room-input').value = room;
+          enterChat(user, room);
+        }
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>
