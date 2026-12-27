@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { roomId, sender, text, avatarColor, deviceId } = req.body || {};
+  const { roomId, sender, text, avatarColor, avatar, deviceId } = req.body || {};
 
   if (!roomId || !sender || !text || !String(text).trim()) {
     return res.status(400).json({ error: 'Invalid payload' });
@@ -22,16 +22,20 @@ export default async function handler(req, res) {
   if (!cleanRoom || cleanRoom.length > 20 || !ROOM_NAME_RE.test(cleanRoom)) {
     return res.status(400).json({
       error: 'INVALID_ROOM',
-      message: '房间名称仅支持中英文、数字、下划线和短横线（1-20 个字符）'
+      message: '昵称仅支持中英文、数字、下划线和短横线（1-20 个字符）'
     });
   }
 
+  const cleanAvatar = String(avatar || '').toLowerCase();
+
   const message = {
     id: crypto.randomUUID(),
-    sender: String(sender).trim().slice(0, 20),
+    // 昵称后可能带设备后缀（如“bobo的 Chrome浏览器”），预留更长长度
+    sender: String(sender).trim().slice(0, 40),
     deviceId: String(deviceId || '').slice(0, 64),
     text: String(text).trim().slice(0, 1000),
     avatarColor: String(avatarColor || '#07C160').slice(0, 20),
+    avatar: /^[a-z]{2,12}$/.test(cleanAvatar) ? cleanAvatar : '',
     timestamp: Date.now(),
   };
 

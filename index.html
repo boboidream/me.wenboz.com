@@ -322,11 +322,11 @@
       align-self: flex-start;
     }
 
-    /* 微信圆角矩形头像 (6px-8px 圆角) */
+    /* 微信圆角矩形头像 (6px-8px 圆角)，内嵌设备匹配的 3D 卡通头像 */
     .avatar {
       width: 40px;
       height: 40px;
-      border-radius: 8px;
+      border-radius: 10px;
       color: #fff;
       font-size: 16px;
       font-weight: 600;
@@ -335,8 +335,28 @@
       justify-content: center;
       flex-shrink: 0;
       user-select: none;
+      overflow: hidden;
+      background: rgba(120, 120, 128, 0.12);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
+
+    .avatar img {
+      width: 78%;
+      height: 78%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* 每种设备一套柔和的莫兰迪色底，衬托 3D 卡通头像 */
+    .avatar[data-device="iphone"], .online-avatar[data-device="iphone"] { background: linear-gradient(140deg, #E6F4FF 0%, #C3DEFF 100%); }
+    .avatar[data-device="ipad"], .online-avatar[data-device="ipad"] { background: linear-gradient(140deg, #FFF2E6 0%, #FFD9BE 100%); }
+    .avatar[data-device="android"], .online-avatar[data-device="android"] { background: linear-gradient(140deg, #E3F9EB 0%, #BEEFD3 100%); }
+    .avatar[data-device="macbook"], .online-avatar[data-device="macbook"] { background: linear-gradient(140deg, #F0EAFF 0%, #D8CCFF 100%); }
+    .avatar[data-device="pc"], .online-avatar[data-device="pc"] { background: linear-gradient(140deg, #EAF0FA 0%, #CAD9F3 100%); }
+    .avatar[data-device="browser"], .online-avatar[data-device="browser"] { background: linear-gradient(140deg, #FFF5DF 0%, #FFE3AE 100%); }
 
     .msg-content-wrap {
       display: flex;
@@ -366,6 +386,33 @@
       word-break: break-word;
       white-space: pre-wrap;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      /* 长按弹出自定义复制面板，屏蔽系统文本选择 / 原生长按菜单 */
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      cursor: default;
+    }
+
+    .bubble-link {
+      color: #576B95;
+      text-decoration: underline;
+      text-decoration-color: rgba(87, 107, 149, 0.4);
+      text-underline-offset: 2px;
+      word-break: break-all;
+      cursor: pointer;
+    }
+
+    .bubble-link:active { opacity: 0.6; }
+
+    @media (prefers-color-scheme: dark) {
+      .msg-row.other .bubble-link {
+        color: #7BA7FF;
+        text-decoration-color: rgba(123, 167, 255, 0.4);
+      }
+      .msg-row.self .bubble-link {
+        color: #0B4B7A;
+        text-decoration-color: rgba(11, 75, 122, 0.4);
+      }
     }
 
     .msg-row.other .bubble {
@@ -595,6 +642,18 @@
       font-weight: 600;
       flex-shrink: 0;
       user-select: none;
+      overflow: hidden;
+      background: rgba(120, 120, 128, 0.12);
+    }
+
+    .online-avatar img {
+      width: 84%;
+      height: 84%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .online-name {
@@ -690,6 +749,137 @@
       from { opacity: 0; transform: scale(0.96) translateY(4px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
+
+    /* ================= 长按消息操作面板 & 轻提示 ================= */
+    .action-sheet-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      background: rgba(0, 0, 0, 0.32);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.24s ease, visibility 0s linear 0.24s;
+    }
+
+    .action-sheet-mask.open {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.24s ease, visibility 0s;
+    }
+
+    .action-sheet {
+      width: 100%;
+      max-width: 380px;
+      transform: translateY(28px) scale(0.96);
+      opacity: 0;
+      transition:
+        transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.22s ease;
+    }
+
+    .action-sheet-mask.open .action-sheet {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .action-sheet-preview {
+      margin: 0 0 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background: var(--glass-card);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 0.5px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-soft);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .action-sheet-group {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--glass-card);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 0.5px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .action-sheet-btn {
+      appearance: none;
+      height: 52px;
+      padding: 0 16px;
+      border: 0;
+      background: transparent;
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .action-sheet-btn + .action-sheet-btn {
+      border-top: 0.5px solid var(--hairline);
+    }
+
+    .action-sheet-btn:active {
+      background: rgba(120, 120, 128, 0.14);
+    }
+
+    .action-sheet-btn.primary {
+      color: var(--wx-green);
+      font-weight: 600;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 16%;
+      z-index: 120;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      color: #fff;
+      background: rgba(30, 30, 32, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 8px);
+      white-space: nowrap;
+      transition:
+        opacity 0.2s ease,
+        transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .action-sheet-mask,
+      .action-sheet,
+      .toast { transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -708,21 +898,21 @@
 
         <form id="login-form" novalidate>
           <div class="field-group">
-            <label class="field-label" for="room-input">请输入房间名称</label>
-            <input class="hig-input" type="text" id="room-input" placeholder="例如：bobo" value="lobby" required maxlength="20" autocomplete="off" />
+            <label class="field-label" for="room-input">你的昵称</label>
+            <input class="hig-input" type="text" id="room-input" placeholder="例如：bobo" required maxlength="20" autocomplete="off" />
           </div>
 
-          <!-- 房间已存在需密码 / 新建房间时淡入显示 -->
+          <!-- 空间已存在需密码 / 首次进入时淡入显示 -->
           <div id="room-extra" class="hidden">
             <p class="room-hint" id="room-hint"></p>
             <div class="field-group">
-              <label class="field-label" for="room-password-input" id="room-password-label">房间密码</label>
-              <input class="hig-input" type="password" id="room-password-input" placeholder="请输入房间密码" maxlength="32" autocomplete="off" />
+              <label class="field-label" for="room-password-input" id="room-password-label">空间密码</label>
+              <input class="hig-input" type="password" id="room-password-input" placeholder="请输入空间密码" maxlength="32" autocomplete="off" />
             </div>
           </div>
 
           <p class="form-error" id="form-error" role="alert"></p>
-          <button class="btn-primary" type="submit" id="login-submit">进入聊天室</button>
+          <button class="btn-primary" type="submit" id="login-submit">进入我的空间</button>
         </form>
       </div>
     </section>
@@ -750,7 +940,7 @@
               </div>
             </div>
           </div>
-          <button class="btn-ghost" id="logout-btn" type="button">切换房间</button>
+          <button class="btn-ghost" id="logout-btn" type="button">切换昵称</button>
         </div>
       </header>
 
@@ -767,6 +957,18 @@
     </section>
   </div>
 
+  <!-- 长按消息操作面板 -->
+  <div class="action-sheet-mask" id="action-mask" aria-hidden="true">
+    <div class="action-sheet" role="dialog" aria-modal="true" aria-label="消息操作">
+      <p class="action-sheet-preview" id="action-preview"></p>
+      <div class="action-sheet-group">
+        <button class="action-sheet-btn primary" id="action-copy" type="button">复制消息</button>
+        <button class="action-sheet-btn" id="action-cancel" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script>
     // =========================================================================
     // 【重要配置】请将下方替换为你 Ably 后台创建的「仅勾选 subscribe 权限」的只读 Key
@@ -774,6 +976,88 @@
     const ABLY_SUBSCRIBE_KEY = 'KXhtBg.RyPOBg:W1okS_wQXHdEbhUHOU9vGhXpa-g8ypk8mqu4yMgtYcw';
 
     const AVATAR_COLORS = ['#07C160', '#10AEFF', '#FA5151', '#FF9500', '#6467F0', '#00BFA5'];
+
+    // 设备类型 → 卡通头像（Microsoft Fluent Emoji 3D，MIT 协议，已本地化到 assets/avatars）
+    const DEVICE_AVATARS = {
+      iphone: 'assets/avatars/phone.png',
+      ipad: 'assets/avatars/phone.png',
+      android: 'assets/avatars/phone.png',
+      macbook: 'assets/avatars/laptop.png',
+      pc: 'assets/avatars/desktop.png',
+      browser: 'assets/avatars/compass.png'
+    };
+
+    // 通过 UA + platform + userAgentData 识别设备，决定昵称后缀与头像
+    function detectDeviceInfo() {
+      const ua = navigator.userAgent || '';
+      const uaData = navigator.userAgentData || null;
+      const platform = (uaData && uaData.platform) || navigator.platform || '';
+      // iPadOS 13+ 的 Safari 默认伪装成桌面 Mac，靠触控点数区分
+      const isIPad = /iPad/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+      const isIPhone = /iPhone|iPod/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+      const isWindows = /Windows/i.test(ua) || /^Win/i.test(platform);
+      const isMac = /Macintosh|Mac OS X/i.test(ua) || /^Mac/i.test(platform);
+
+      if (isIPhone) return { type: 'iphone', suffix: '的 iPhone' };
+      if (isIPad) return { type: 'ipad', suffix: '的 iPad' };
+      if (isAndroid) return { type: 'android', suffix: '的 Android' };
+      if (isMac) return { type: 'macbook', suffix: '的 MacBook' };
+      if (isWindows) return { type: 'pc', suffix: '的 PC' };
+      if (/Linux|CrOS/i.test(ua)) return { type: 'pc', suffix: '的 PC' };
+
+      // 设备类型识别不出时，用浏览器名区分不同客户端
+      const browser = detectBrowserName(ua, uaData);
+      return { type: 'browser', suffix: browser ? `的 ${browser}浏览器` : '的浏览器' };
+    }
+
+    function detectBrowserName(ua, uaData) {
+      const brandText = ((uaData && uaData.brands) || []).map((b) => b.brand).join(' ');
+      if (/MicroMessenger/i.test(ua)) return '微信';
+      if (/Edg\/|EdgA|EdgiOS|Edge/i.test(ua) || /Edge/i.test(brandText)) return 'Edge';
+      if (/OPR\/|Opera/i.test(ua) || /Opera/i.test(brandText)) return 'Opera';
+      if (/Firefox|FxiOS/i.test(ua)) return 'Firefox';
+      if (/Chrome|CriOS|Chromium/i.test(ua) || /Chrome|Chromium/i.test(brandText)) return 'Chrome';
+      if (/Safari/i.test(ua)) return 'Safari';
+      return '';
+    }
+
+    // 旧消息 / 缺字段时从名称反推设备类型
+    function guessAvatarType(name) {
+      const n = String(name || '');
+      if (/iPhone|iPod/i.test(n)) return 'iphone';
+      if (/iPad/i.test(n)) return 'ipad';
+      if (/Android/i.test(n)) return 'android';
+      if (/MacBook/i.test(n)) return 'macbook';
+      if (/\bPC\b/.test(n)) return 'pc';
+      return 'browser';
+    }
+
+    function resolveAvatarType(source) {
+      const t = source && source.avatar;
+      if (t && DEVICE_AVATARS[t]) return t;
+      const n = source && (source.sender || source.name);
+      return guessAvatarType(n);
+    }
+
+    // 统一的头像元素（图片加载失败时退化为首字母 + 底色）
+    function createAvatar(className, name, type, fallbackColor) {
+      const el = document.createElement('div');
+      el.className = className;
+      el.dataset.device = type;
+      const letter = Array.from(String(name || '?'))[0]?.toUpperCase() || '?';
+      const img = document.createElement('img');
+      img.alt = '';
+      img.draggable = false;
+      img.src = DEVICE_AVATARS[type] || DEVICE_AVATARS.browser;
+      img.addEventListener('error', () => {
+        img.remove();
+        el.textContent = letter;
+        if (fallbackColor) el.style.backgroundColor = fallbackColor;
+      });
+      el.appendChild(img);
+      return el;
+    }
 
     const loginView = document.getElementById('login-view');
     const chatView = document.getElementById('chat-view');
@@ -792,7 +1076,7 @@
     const passwordLabel = document.getElementById('room-password-label');
     const formError = document.getElementById('form-error');
     const loginSubmit = document.getElementById('login-submit');
-    const submitLabels = { room: '进入聊天室', password: '验证并进入', create: '创建并进入' };
+    const submitLabels = { room: '进入我的空间', password: '验证并进入', create: '创建并进入' };
 
     // 在线成员
     const onlineWrap = document.getElementById('online-wrap');
@@ -803,6 +1087,7 @@
     let currentUser = '';
     let currentRoom = '';
     let currentAvatarColor = '#07C160';
+    let currentAvatarType = 'browser';
     let ablyClient = null;
     let presenceChannel = null;
     let lastRenderTimestamp = 0;
@@ -821,22 +1106,12 @@
       return id;
     }
 
-    // 没有昵称输入框后，为每台设备分配一个固定的访客昵称
-    function getOrCreateNickname() {
-      let name = localStorage.getItem('wx_hig_nickname');
-      if (!name) {
-        name = '访客' + Math.floor(1000 + Math.random() * 9000);
-        localStorage.setItem('wx_hig_nickname', name);
-      }
-      return name;
-    }
-
-    // 房间名称校验（需与 api/room.js、api/send.js 保持一致）
+    // 昵称（即空间标识）校验（需与 api/room.js、api/send.js 保持一致）
     const ROOM_NAME_RE = /^[A-Za-z0-9_\-\u4e00-\u9fa5]+$/;
     function validateRoomName(name) {
-      if (!name) return '请输入房间名称';
-      if (name.length > 20) return '房间名称不能超过 20 个字符';
-      if (!ROOM_NAME_RE.test(name)) return '房间名称仅支持中英文、数字、下划线和短横线';
+      if (!name) return '请输入你的昵称';
+      if (name.length > 20) return '昵称不能超过 20 个字符';
+      if (!ROOM_NAME_RE.test(name)) return '昵称仅支持中英文、数字、下划线和短横线';
       return '';
     }
 
@@ -857,6 +1132,163 @@
       const isToday = date.toDateString() === now.toDateString();
       if (isToday) return timeStr;
       return `${date.getMonth() + 1}月${date.getDate()}日 ${timeStr}`;
+    }
+
+    // ---------------- 消息文本渲染：自动识别链接 ----------------
+    const URL_RE = /(?:https?:\/\/|www\.)[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+/gi;
+    const URL_TRAILING_RE = /[.,;:!?'")\]}>]+$/;
+
+    function renderMessageText(container, text) {
+      const raw = String(text || '');
+      let lastIndex = 0;
+      let match;
+      URL_RE.lastIndex = 0;
+      while ((match = URL_RE.exec(raw)) !== null) {
+        let url = match[0];
+        const stripped = url.replace(URL_TRAILING_RE, '');
+        const trailing = url.slice(stripped.length);
+        url = stripped;
+        if (!url) continue;
+
+        if (match.index > lastIndex) {
+          container.appendChild(document.createTextNode(raw.slice(lastIndex, match.index)));
+        }
+        const link = document.createElement('a');
+        link.className = 'bubble-link';
+        link.href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer nofollow';
+        link.textContent = url;
+        container.appendChild(link);
+        if (trailing) container.appendChild(document.createTextNode(trailing));
+        lastIndex = match.index + match[0].length;
+      }
+      if (lastIndex < raw.length) {
+        container.appendChild(document.createTextNode(raw.slice(lastIndex)));
+      }
+    }
+
+    // ---------------- 长按消息 → 复制面板 / 轻提示 ----------------
+    const actionMask = document.getElementById('action-mask');
+    const actionPreview = document.getElementById('action-preview');
+    const actionCopy = document.getElementById('action-copy');
+    const actionCancel = document.getElementById('action-cancel');
+    const toastEl = document.getElementById('toast');
+    const LONG_PRESS_MS = 480;
+    let actionSheetText = '';
+    let toastTimer = null;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+    }
+
+    function openActionSheet(text) {
+      actionSheetText = String(text || '');
+      actionPreview.textContent = actionSheetText;
+      actionMask.classList.add('open');
+      actionMask.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeActionSheet() {
+      actionMask.classList.remove('open');
+      actionMask.setAttribute('aria-hidden', 'true');
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    actionCopy.addEventListener('click', async () => {
+      const ok = await copyText(actionSheetText);
+      closeActionSheet();
+      showToast(ok ? '已复制消息' : '复制失败，请手动长按选择文本');
+    });
+    actionCancel.addEventListener('click', closeActionSheet);
+    actionMask.addEventListener('click', (e) => {
+      if (e.target === actionMask) closeActionSheet();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeActionSheet();
+    });
+
+    // 长按绑定：鼠标按住 / 触控长按 480ms 触发，滑动或提前松手则取消
+    function bindBubbleLongPress(bubble, text) {
+      let timer = null;
+      let startX = 0;
+      let startY = 0;
+      let triggered = false;
+      let suppressClickUntil = 0;
+
+      const cancel = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      };
+
+      bubble.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        cancel();
+        triggered = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        timer = setTimeout(() => {
+          timer = null;
+          triggered = true;
+          suppressClickUntil = Date.now() + 400;
+          if (navigator.vibrate) {
+            try { navigator.vibrate(8); } catch (_) {}
+          }
+          openActionSheet(text);
+        }, LONG_PRESS_MS);
+      });
+
+      bubble.addEventListener('pointermove', (e) => {
+        if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel();
+      });
+
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((evt) => {
+        bubble.addEventListener(evt, cancel);
+      });
+
+      // 移动端长按会弹系统菜单：拦掉并交给自定义面板；桌面端右键同样可用
+      bubble.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (!triggered) {
+          cancel();
+          openActionSheet(text);
+        }
+      });
+
+      // 长按松手后可能伴随一次 click（尤其是点到链接），阻止它顺带触发跳转
+      bubble.addEventListener('click', (e) => {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
     }
 
     // 渲染单条消息（自动合并 5 分钟内的时间戳 + 去重）
@@ -880,10 +1312,12 @@
       const row = document.createElement('div');
       row.className = `msg-row ${isSelf ? 'self' : 'other'}`;
 
-      const avatar = document.createElement('div');
-      avatar.className = 'avatar';
-      avatar.style.backgroundColor = msg.avatarColor || pickAvatarColor(msg.sender);
-      avatar.textContent = Array.from(msg.sender)[0]?.toUpperCase() || '?';
+      const avatar = createAvatar(
+        'avatar',
+        msg.sender,
+        resolveAvatarType(msg),
+        msg.avatarColor || pickAvatarColor(msg.sender)
+      );
 
       const contentWrap = document.createElement('div');
       contentWrap.className = 'msg-content-wrap';
@@ -897,7 +1331,9 @@
 
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
-      bubble.textContent = msg.text; // 使用 textContent 天然免疫 XSS 注入
+      // 只用文本节点 + 受控 <a> 拼接，天然免疫 XSS 注入
+      renderMessageText(bubble, msg.text);
+      bindBubbleLongPress(bubble, msg.text);
 
       contentWrap.appendChild(bubble);
       row.appendChild(avatar);
@@ -933,6 +1369,7 @@
         return {
           clientId: m.clientId,
           name,
+          type: resolveAvatarType(data),
           color: data.color || pickAvatarColor(name),
           isSelf: data.deviceId ? data.deviceId === MY_CLIENT_ID : m.clientId === MY_CLIENT_ID
         };
@@ -955,10 +1392,7 @@
         item.className = 'online-item';
         item.style.setProperty('--i', index);
 
-        const avatar = document.createElement('span');
-        avatar.className = 'online-avatar';
-        avatar.style.backgroundColor = member.color;
-        avatar.textContent = Array.from(member.name)[0] || '?';
+        const avatar = createAvatar('online-avatar', member.name, member.type, member.color);
 
         const nameEl = document.createElement('span');
         nameEl.className = 'online-name';
@@ -984,10 +1418,12 @@
       onlineListEl.appendChild(item);
     }
 
-    // 核心视图切换：进入聊天室
+    // 核心视图切换：进入我的空间（昵称即空间标识，按设备生成独立客户端名）
     async function enterChat(room) {
+      const device = detectDeviceInfo();
       currentRoom = room;
-      currentUser = getOrCreateNickname();
+      currentAvatarType = device.type;
+      currentUser = `${room}${device.suffix}`; // 例如：bobo的 iPhone / bobo的 PC
       currentAvatarColor = pickAvatarColor(currentUser);
       renderedIds.clear();
       lastRenderTimestamp = 0;
@@ -1003,7 +1439,8 @@
           sessionStorage.setItem('wx_hig_unlocked', JSON.stringify(unlocked));
         }
       } catch (_) {}
-      document.getElementById('room-title').textContent = room;
+      // 顶部左上角显示当前客户端身份，例如“bobo的 PC”
+      document.getElementById('room-title').textContent = currentUser;
       loginView.classList.add('hidden');
       chatView.classList.remove('hidden');
 
@@ -1065,7 +1502,8 @@
         await channel.presence.enter({
           name: currentUser,
           color: currentAvatarColor,
-          deviceId: MY_CLIENT_ID
+          deviceId: MY_CLIENT_ID,
+          avatar: currentAvatarType
         });
         await refreshOnline(room, channel);
       } catch (err) {
@@ -1142,12 +1580,12 @@
       void roomExtra.offsetWidth;
       roomExtra.style.animation = '';
       if (step === 'password') {
-        roomHint.textContent = '房间已经存在，输入密码即可进入，如需创建新房间请修改房间名称';
-        passwordLabel.textContent = '房间密码';
-        roomPasswordInput.placeholder = '请输入房间密码';
+        roomHint.textContent = '空间已经存在，输入密码即可进入，如需创建新空间请修改昵称';
+        passwordLabel.textContent = '空间密码';
+        roomPasswordInput.placeholder = '请输入空间密码';
       } else {
-        roomHint.textContent = '该房间尚未创建。可设置密码保护房间，留空则任何人都能直接进入';
-        passwordLabel.textContent = '设置房间密码（可选）';
+        roomHint.textContent = '该昵称还没有创建空间。可设置密码保护空间，留空则任何人都能直接进入';
+        passwordLabel.textContent = '设置空间密码（可选）';
         roomPasswordInput.placeholder = '留空表示不设密码';
       }
       setTimeout(() => roomPasswordInput.focus(), 80);
@@ -1169,11 +1607,11 @@
 
       // 第一步：只有房间名，先查房间是否存在 / 是否需要密码
       if (authStep === 'room') {
-        setFormBusy(true, '检查房间...');
+        setFormBusy(true, '检查空间...');
         try {
           const res = await fetch(`/api/room?roomId=${encodeURIComponent(room)}`);
           const data = await res.json();
-          if (!res.ok) throw new Error(data.message || '房间检查失败');
+          if (!res.ok) throw new Error(data.message || '空间检查失败');
           showFormError('');
           if (!data.exists) setAuthStep('create');
           else if (data.hasPassword) setAuthStep('password');
@@ -1188,9 +1626,9 @@
 
       // 第二 / 三步：验证密码或创建房间
       const password = roomPasswordInput.value;
-      if (authStep === 'password' && !password) return showFormError('请输入房间密码');
+      if (authStep === 'password' && !password) return showFormError('请输入空间密码');
       if (authStep === 'create' && password && (password.length < 4 || password.length > 32)) {
-        return showFormError('房间密码需为 4-32 位，留空表示不设密码');
+        return showFormError('空间密码需为 4-32 位，留空表示不设密码');
       }
 
       setFormBusy(true, authStep === 'create' ? '创建中...' : '验证中...');
@@ -1222,13 +1660,13 @@
         if (data.code === 'ROOM_EXISTS') {
           if (data.hasPassword) {
             setAuthStep('password');
-            showFormError('房间已存在，请输入密码进入');
+            showFormError('空间已存在，请输入密码进入');
           } else {
             await enterChat(room);
           }
         } else if (data.code === 'ROOM_NOT_FOUND') {
           setAuthStep('create');
-          showFormError('房间刚刚失效，可直接创建进入');
+          showFormError('空间刚刚失效，可直接创建进入');
         } else {
           showFormError(data.message || '操作失败，请重试');
         }
@@ -1275,6 +1713,7 @@
             sender: currentUser,
             deviceId: MY_CLIENT_ID,
             avatarColor: currentAvatarColor,
+            avatar: currentAvatarType,
             text
           })
         });

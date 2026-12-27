@@ -12,9 +12,9 @@ const msgKey = (room) => `chat:room:${room}`;
 
 function parseRoom(raw) {
   const room = String(raw ?? '').trim();
-  if (!room) return { error: '请输入房间名称' };
-  if (room.length > 20) return { error: '房间名称不能超过 20 个字符' };
-  if (!ROOM_NAME_RE.test(room)) return { error: '房间名称仅支持中英文、数字、下划线和短横线' };
+  if (!room) return { error: '请输入你的昵称' };
+  if (room.length > 20) return { error: '昵称不能超过 20 个字符' };
+  if (!ROOM_NAME_RE.test(room)) return { error: '昵称仅支持中英文、数字、下划线和短横线' };
   return { room };
 }
 
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ exists: legacy > 0, hasPassword: false });
     } catch (error) {
       console.error('Room check error:', error);
-      return res.status(500).json({ error: 'ROOM_CHECK_FAILED', message: '房间状态查询失败，请稍后重试' });
+      return res.status(500).json({ error: 'ROOM_CHECK_FAILED', message: '空间状态查询失败，请稍后重试' });
     }
   }
 
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
   try {
     if (action === 'create') {
       if (pwd && (pwd.length < 4 || pwd.length > 32)) {
-        return res.status(400).json({ error: 'INVALID_PASSWORD', message: '房间密码需为 4-32 位' });
+        return res.status(400).json({ error: 'INVALID_PASSWORD', message: '空间密码需为 4-32 位' });
       }
       const salt = pwd ? randomBytes(16).toString('hex') : '';
       const meta = {
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
         // 老房间（有消息、无 meta）没有密码，直接放行
         const legacy = await redis.llen(msgKey(room));
         if (legacy > 0) return res.status(200).json({ ok: true });
-        return res.status(200).json({ ok: false, code: 'ROOM_NOT_FOUND', message: '房间不存在' });
+        return res.status(200).json({ ok: false, code: 'ROOM_NOT_FOUND', message: '该昵称还没有创建空间' });
       }
 
       if (meta.hash) {
