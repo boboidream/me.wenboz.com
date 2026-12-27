@@ -922,6 +922,7 @@
         renderOnline(members);
       } catch (err) {
         console.warn('获取在线列表失败:', err);
+        if (currentRoom === room && presenceChannel === channel) setOnlineUnavailable();
       }
     }
 
@@ -933,7 +934,7 @@
           clientId: m.clientId,
           name,
           color: data.color || pickAvatarColor(name),
-          isSelf: m.clientId === MY_CLIENT_ID
+          isSelf: data.deviceId ? data.deviceId === MY_CLIENT_ID : m.clientId === MY_CLIENT_ID
         };
       });
       list.sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.name.localeCompare(b.name, 'zh-CN'));
@@ -1048,7 +1049,11 @@
       client.connection.on('disconnected', () => setConnectionState(false, '重连中'));
       client.connection.on('failed', () => setConnectionState(false, '连接失败'));
 
-      const channel = client.channels.get(`room-${room}`);
+      // v3 SDK 默认不再自动授予频道模式：必须显式声明订阅消息、订阅并进入在线状态
+      // key 未授权的模式会被服务端静默丢弃，因此多写不会报错
+      const channel = client.channels.get(`room-${room}`, {
+        modes: ['message_subscribe', 'presence_subscribe', 'presence']
+      });
       channel.subscribe('new-message', (message) => {
         appendMessage(message.data);
       });
@@ -1057,7 +1062,11 @@
       presenceChannel = channel;
       try {
         channel.presence.subscribe(() => refreshOnline(room, channel));
-        await channel.presence.enter({ name: currentUser, color: currentAvatarColor });
+        await channel.presence.enter({
+          name: currentUser,
+          color: currentAvatarColor,
+          deviceId: MY_CLIENT_ID
+        });
         await refreshOnline(room, channel);
       } catch (err) {
         console.warn('在线状态不可用（请确认 Ably API Key 已勾选 Presence 权限）:', err);

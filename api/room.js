@@ -8,6 +8,7 @@ const ATTEMPT_WINDOW = 10 * 60;
 const ROOM_NAME_RE = /^[A-Za-z0-9_\-\u4e00-\u9fa5]+$/;
 
 const metaKey = (room) => `chat:room:${room}:meta`;
+const msgKey = (room) => `chat:room:${room}`;
 
 function parseRoom(raw) {
   const room = String(raw ?? '').trim();
@@ -45,10 +46,12 @@ export default async function handler(req, res) {
     }
     try {
       const meta = await redis.get(metaKey(parsed.room));
-      return res.status(200).json({
-        exists: Boolean(meta),
-        hasPassword: Boolean(meta && meta.hash)
-      });
+      if (meta) {
+        return res.status(200).json({ exists: true, hasPassword: Boolean(meta.hash) });
+      }
+      // 兼容引入房间密码机制之前就存在的房间：有历史消息但没有 meta 记录，视为公开房间
+      const legacy = await redis.llen(msgKey(parsed.room));
+      return res.status(200).json({ exists: legacy > 0, hasPassword: false });
     } catch (error) {
       console.error('Room check error:', error);
       return res.status(500).json({ error: 'ROOM_CHECK_FAILED', message: '房间状态查询失败，请稍后重试' });
@@ -95,6 +98,9 @@ export default async function handler(req, res) {
     if (action === 'join') {
       const meta = await redis.get(key);
       if (!meta) {
+        // 老房间（有消息、无 meta）没有密码，直接放行
+        const legacy = await redis.llen(msgKey(room));
+        if (legacy > 0) return res.status(200).json({ ok: true });
         return res.status(200).json({ ok: false, code: 'ROOM_NOT_FOUND', message: '房间不存在' });
       }
 

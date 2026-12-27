@@ -12,9 +12,14 @@ export default async function handler(req, res) {
   const key = `chat:room:${roomId}`;
 
   try {
-    const messages = await redis.lrange(key, -100, -1);
+    const messages = await redis.lrange(key, -200, -1);
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json(messages || []);
+    // 房间一直活跃时整个 key 的 TTL 会被续期，这里再按消息时间戳过滤掉超过 7 天的历史
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const fresh = Array.isArray(messages)
+      ? messages.filter((m) => !m?.timestamp || m.timestamp >= cutoff)
+      : [];
+    return res.status(200).json(fresh);
   } catch (error) {
     console.error('Fetch messages error:', error);
     return res.status(500).json({
