@@ -29,15 +29,26 @@ async function sanitizeAttachments(rawList, room) {
     let size = Number(raw.size);
     if (!Number.isFinite(size) || size < 0) size = 0;
     const url = await buildReadUrl(key, { name, kind });
-    seen.add(key);
-    out.push({
+    // 原图下载地址：签名带 attachment 头，浏览器直接存成文件而不是打开预览
+    const downloadUrl = await buildReadUrl(key, { name, kind, download: true });
+    const attachment = {
       kind,
       key,
       name,
       size: Math.round(size),
       mime: mime || 'application/octet-stream',
-      url
-    });
+      url,
+      downloadUrl
+    };
+    if (kind === 'image') {
+      const thumbKey = String(raw.thumbKey || '');
+      if (thumbKey && thumbKey !== key && isValidObjectKey(room, thumbKey)) {
+        attachment.thumbKey = thumbKey;
+        attachment.thumbUrl = await buildReadUrl(thumbKey, { kind: 'image' });
+      }
+    }
+    seen.add(key);
+    out.push(attachment);
   }
   return out;
 }
@@ -47,8 +58,16 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { roomId, sender, text, avatarColor, avatar, deviceId, attachments: rawAttachments } =
-    req.body || {};
+  const {
+    roomId,
+    sender,
+    text,
+    avatarColor,
+    avatar,
+    deviceId,
+    attachments: rawAttachments,
+    pendingId
+  } = req.body || {};
 
   if (!roomId || !sender) {
     return res.status(400).json({ error: 'Invalid payload' });
@@ -80,8 +99,11 @@ export default async function handler(req, res) {
 
   const cleanAvatar = String(avatar || '').toLowerCase();
 
+  // 与占位消息共用同一个 id：接收端收到正式消息时原地替换占位，不改变信息流顺序
+  const PENDING_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const requestedId = String(pendingId || '').trim();
   const message = {
-    id: crypto.randomUUID(),
+    id: PENDING_ID_RE.test(requestedId) ? requestedId : crypto.randomUUID(),
     // 昵称后可能带设备后缀（如“bobo的 Chrome浏览器”），预留更长长度
     sender: String(sender).trim().slice(0, 40),
     deviceId: String(deviceId || '').slice(0, 64),

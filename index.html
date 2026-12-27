@@ -975,6 +975,16 @@
       opacity: 0.85;
       transition: width 0.18s ease;
     }
+    /* 对方上传中：不知道进度，用来回滑动的不确定进度条表示 Loading */
+    .upload-bar.is-remote .upload-bar-fill {
+      width: 42%;
+      transition: none;
+      animation: remoteUploadBar 1.25s ease-in-out infinite alternate;
+    }
+    @keyframes remoteUploadBar {
+      from { transform: translateX(-105%); }
+      to { transform: translateX(245%); }
+    }
 
     /* ================= 图片 / 文件：占位图、失败态与微信式卡片堆叠 ================= */
     .media-single {
@@ -1220,6 +1230,7 @@
     @media (prefers-reduced-motion: reduce) {
       .image-placeholder.is-skeleton::before,
       .file-icon.is-skeleton::before { animation: none; display: none; }
+      .upload-bar.is-remote .upload-bar-fill { animation: none; width: 100%; opacity: 0.45; }
     }
 
     /* ================= 图片全屏预览 ================= */
@@ -3092,15 +3103,41 @@
     let viewerIndex = 0;
     let viewerTouchX = null;
     let viewerLastSwipeAt = 0;
+    let viewerLoadToken = 0;
 
+    // 先展示已缓存的缩略图，同时在后台加载原图，原图就绪后无缝替换（省流量、点开更快）
     function renderViewerImage() {
       const item = viewerImages[viewerIndex];
       if (!item) return;
-      imageViewerImg.src = item.url;
+      const token = ++viewerLoadToken;
+      const fullUrl = item.url;
+      const thumbUrl = item.thumbUrl && item.thumbUrl !== fullUrl ? item.thumbUrl : '';
       imageViewerImg.alt = item.name || '图片';
       imageViewerCount.textContent =
         viewerImages.length > 1 ? `${viewerIndex + 1} / ${viewerImages.length}` : '';
       imageViewer.classList.toggle('has-multi', viewerImages.length > 1);
+
+      if (!thumbUrl) {
+        imageViewerImg.dataset.viewerStage = 'full';
+        imageViewerImg.src = fullUrl;
+        return;
+      }
+      imageViewerImg.dataset.viewerStage = 'thumb';
+      imageViewerImg.src = thumbUrl;
+      const loader = new Image();
+      loader.decoding = 'async';
+      loader.onload = () => {
+        if (token !== viewerLoadToken) return;
+        imageViewerImg.dataset.viewerStage = 'full';
+        imageViewerImg.src = fullUrl;
+      };
+      loader.onerror = () => {
+        if (token !== viewerLoadToken) return;
+        // 缩略图不可用时也尝试直接加载原图，失败由 img 的 error 事件提示
+        imageViewerImg.dataset.viewerStage = 'full';
+        imageViewerImg.src = fullUrl;
+      };
+      loader.src = fullUrl;
     }
 
     function openImageViewer(images, index) {
@@ -3117,6 +3154,7 @@
       if (!imageViewer.classList.contains('open')) return;
       imageViewer.classList.remove('open');
       imageViewer.setAttribute('aria-hidden', 'true');
+      viewerLoadToken += 1;
       viewerImages = [];
     }
 
@@ -3153,6 +3191,8 @@
       }
     }, { passive: true });
     imageViewerImg.addEventListener('error', () => {
+      // 缩略图加载失败不提示，等原图结果
+      if (imageViewerImg.dataset.viewerStage !== 'full') return;
       if (imageViewer.classList.contains('open')) showToast('图片加载失败，可能已过期');
     });
 
@@ -3284,9 +3324,27 @@
       }, 4000);
     }
 
+    // 同页触发浏览器下载（不打开新标签页）：带 download 属性或服务端 attachment 响应头
+    function triggerAnchorDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      if (filename) a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    // 图片一律下载原图（att.url / downloadUrl），不使用缩略图
     async function downloadAttachment(att) {
-      if (!att || !att.url) return false;
+      if (!att || !(att.downloadUrl || att.url)) return false;
       const name = sanitizeFileName(att.name, att.kind === 'image' ? '图片.jpg' : '文件');
+      // 服务端签发的下载地址自带 attachment 头：浏览器直接存成文件，不会新开页面
+      if (att.downloadUrl && att.downloadUrl !== att.url) {
+        triggerAnchorDownload(att.downloadUrl, name);
+        return true;
+      }
       try {
         const res = await fetch(att.url, { credentials: 'omit' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -3294,36 +3352,31 @@
         triggerObjectDownload(blob, name);
         return true;
       } catch (_) {
-        // R2 未开放 GET 跨域时退化为直链打开（新窗口），可长按或右键保存
-        const a = document.createElement('a');
-        a.href = att.url;
-        a.download = name;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        // 公开域名未配 GET 跨域时退化为当前页触发下载（不打开新页面展示大图）
+        triggerAnchorDownload(att.url, name);
         return false;
       }
     }
 
     async function downloadAttachments(list) {
-      const items = Array.isArray(list) ? list.filter((a) => a && a.url) : [];
+      const items = Array.isArray(list) ? list.filter((a) => a && (a.downloadUrl || a.url)) : [];
       if (!items.length) return;
       const total = items.length;
       const allImages = items.every((a) => a.kind === 'image');
-      showToast(total > 1 ? `正在下载 ${total} 张图片...` : (allImages ? '开始下载图片...' : '开始下载文件...'));
+      const unit = allImages ? '张图片' : '个文件';
+      showToast(total > 1 ? `正在下载 ${total} ${unit}...` : (allImages ? '开始下载图片...' : '开始下载文件...'));
       let fallbackCount = 0;
       for (let i = 0; i < total; i += 1) {
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, 280));
         const ok = await downloadAttachment(items[i]);
         if (!ok) fallbackCount += 1;
       }
-      if (fallbackCount > 0) {
-        showToast(fallbackCount === total ? '已在新窗口打开，请长按或右键保存' : '部分文件已在新窗口打开，请手动保存');
-      } else if (total > 1) {
-        showToast(`已下载 ${total} 张图片`);
+      if (total > 1) {
+        showToast(fallbackCount > 0
+          ? `已触发 ${total} 个文件下载，如未保存请允许浏览器多文件下载`
+          : `已开始下载 ${total} ${unit}，请查看浏览器下载列表`);
+      } else if (fallbackCount > 0) {
+        showToast('已开始下载，如被拦截请允许本站下载文件');
       }
     }
 
@@ -3462,7 +3515,24 @@
       return card;
     }
 
-    // 单张图片消息：点击进入全屏预览，加载失败显示占位提示
+    // 预览优先加载缩略图（thumbUrl），缩略图不可用时再回退原图；点击查看/下载仍用原图
+    function loadThumbPreview(img, att, onFail) {
+      const full = att.url;
+      const thumb = att.thumbUrl && att.thumbUrl !== full ? att.thumbUrl : '';
+      if (!thumb) {
+        img.addEventListener('error', onFail, { once: true });
+        img.src = full;
+        return;
+      }
+      img.addEventListener('error', function onThumbError() {
+        img.removeEventListener('error', onThumbError);
+        img.addEventListener('error', onFail, { once: true });
+        img.src = full;
+      });
+      img.src = thumb;
+    }
+
+    // 单张图片消息：列表只加载缩略图，点击进入全屏预览加载原图
     function buildSingleImage(att) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -3473,8 +3543,7 @@
       img.loading = 'lazy';
       img.decoding = 'async';
       img.draggable = false;
-      img.src = att.url;
-      img.addEventListener('error', () => {
+      loadThumbPreview(img, att, () => {
         if (btn.classList.contains('img-error')) return;
         btn.classList.add('img-error');
         const tip = document.createElement('span');
@@ -3490,7 +3559,7 @@
       return btn;
     }
 
-    // 多张图片消息：微信风格卡片堆叠，前层展示第一张，后层扇形错位，右下角显示张数
+    // 多张图片消息：微信风格卡片堆叠，前层展示第一张缩略图，后层扇形错位，右下角显示张数
     function buildImageStack(images) {
       const stack = document.createElement('button');
       stack.type = 'button';
@@ -3511,8 +3580,7 @@
       img.loading = 'lazy';
       img.decoding = 'async';
       img.draggable = false;
-      img.src = images[0].url;
-      img.addEventListener('error', () => {
+      loadThumbPreview(img, images[0], () => {
         if (front.classList.contains('img-error')) return;
         front.classList.add('img-error');
         const tip = document.createElement('span');
@@ -3538,23 +3606,178 @@
       return stack;
     }
 
-    // 渲染单条消息（自动合并 5 分钟内的时间戳 + 去重）
-    function appendMessage(msg) {
-      if (!msg || !msg.id || renderedIds.has(msg.id)) return;
-      renderedIds.add(msg.id);
+    // ---------------- 上传中占位消息（发送方与接收方共用，同一 id 原地替换正式消息） ----------------
+    const pendingRows = new Map();
+    const PENDING_TIMEOUT = 3 * 60 * 1000;
+
+    function makeUuid() {
+      try {
+        if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      } catch (_) {}
+      const bytes = new Uint8Array(16);
+      try {
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+        else throw new Error('no crypto');
+      } catch (_) {
+        for (let i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+
+    function createPendingFileCard(data) {
+      const card = document.createElement('div');
+      card.className = 'file-card is-pending';
+      const icon = createFileIconEl();
+      icon.classList.add('is-skeleton');
+      const meta = document.createElement('span');
+      meta.className = 'file-meta';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'file-name';
+      nameEl.textContent = data.name || '未命名文件';
+      const sizeEl = document.createElement('span');
+      sizeEl.className = 'file-size';
+      sizeEl.textContent = `上传中... · ${formatBytes(data.size)}`;
+      meta.append(nameEl, sizeEl);
+      card.append(icon, meta);
+      const bar = document.createElement('div');
+      bar.className = 'upload-bar is-remote';
+      const fill = document.createElement('span');
+      fill.className = 'upload-bar-fill';
+      bar.appendChild(fill);
+      return { card, icon, sizeEl, bar, fill };
+    }
+
+    // 接收方（以及发送方本地）看到的上传占位：骨架/进度条，正式消息到达后原地替换
+    function renderPendingMessage(data) {
+      if (!data || !data.id) return;
+      const pendingId = String(data.id);
+      if (renderedIds.has(pendingId) || pendingRows.has(pendingId)) return;
+      const isSelf = data.deviceId ? data.deviceId === MY_CLIENT_ID : data.sender === currentUser;
+      const nearBottom = msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 90;
+
+      const row = document.createElement('div');
+      row.className = `msg-row ${isSelf ? 'self' : 'other'} pending-remote`;
+      row.dataset.pendingId = pendingId;
+      const avatar = createAvatar(
+        'avatar',
+        data.sender || '?',
+        resolveAvatarType(data),
+        data.avatarColor || pickAvatarColor(data.sender || '?')
+      );
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'msg-content-wrap';
+      if (!isSelf) {
+        const nameEl = document.createElement('div');
+        nameEl.className = 'sender-name';
+        nameEl.textContent = data.sender || '';
+        contentWrap.appendChild(nameEl);
+      }
+
+      const bubble = document.createElement('div');
+      const kind = data.kind === 'file' ? 'file' : 'image';
+      const entry = {
+        id: pendingId,
+        row,
+        kind,
+        isSelf,
+        nearBottom,
+        timer: null,
+        failed: false,
+        placeholder: null,
+        fileCard: null
+      };
+
+      if (kind === 'file') {
+        bubble.className = 'bubble bubble-file pending-bubble';
+        const fc = createPendingFileCard(data);
+        bubble.append(fc.card, fc.bar);
+        entry.fileCard = fc;
+      } else {
+        bubble.className = 'bubble bubble-media pending-bubble';
+        const count = Math.max(1, Math.min(9, Number(data.count) || 1));
+        const placeholder = createImagePlaceholder(count, { label: '上传中...' });
+        bubble.appendChild(placeholder.el);
+        entry.placeholder = placeholder;
+      }
+      contentWrap.appendChild(bubble);
+      row.append(avatar, contentWrap);
 
       const emptyTip = msgBox.querySelector('.empty-tip');
       if (emptyTip) emptyTip.remove();
+      msgBox.appendChild(row);
+      msgBox.scrollTop = msgBox.scrollHeight;
 
-      // 超过 5 分钟插入一条微信风格时间胶囊
-      if (msg.timestamp - lastRenderTimestamp > 5 * 60 * 1000) {
-        const timeDiv = document.createElement('div');
-        timeDiv.className = 'time-divider';
-        timeDiv.textContent = formatWeChatTime(msg.timestamp);
-        msgBox.appendChild(timeDiv);
+      entry.timer = setTimeout(() => {
+        if (pendingRows.has(pendingId)) markPendingFailedLocal(pendingId, '发送失败');
+      }, PENDING_TIMEOUT);
+      pendingRows.set(pendingId, entry);
+    }
+
+    function markPendingFailedLocal(id, label) {
+      const entry = pendingRows.get(String(id));
+      if (!entry || entry.failed) return;
+      entry.failed = true;
+      if (entry.timer) {
+        clearTimeout(entry.timer);
+        entry.timer = null;
       }
-      lastRenderTimestamp = msg.timestamp;
+      const text = label || '发送失败';
+      if (entry.kind === 'file' && entry.fileCard) {
+        const { card, icon, sizeEl, bar } = entry.fileCard;
+        card.classList.remove('is-pending');
+        card.classList.add('is-failed');
+        icon.classList.remove('is-skeleton');
+        icon.innerHTML = ICON_BROKEN;
+        sizeEl.textContent = text;
+        bar.remove();
+      } else if (entry.placeholder) {
+        setImagePlaceholderFailed(entry.placeholder, text);
+      }
+    }
 
+    function dropPendingRow(id) {
+      const entry = pendingRows.get(String(id));
+      if (!entry) return;
+      if (entry.timer) clearTimeout(entry.timer);
+      pendingRows.delete(String(id));
+      if (entry.row.parentNode) entry.row.remove();
+    }
+
+    function clearPendingRows() {
+      pendingRows.forEach((entry) => {
+        if (entry.timer) clearTimeout(entry.timer);
+      });
+      pendingRows.clear();
+    }
+
+    async function notifyPending(room, payload) {
+      if (!room) return;
+      try {
+        await fetch('/api/pending', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            roomId: room,
+            sender: currentUser,
+            deviceId: MY_CLIENT_ID,
+            avatarColor: currentAvatarColor,
+            avatar: currentAvatarType,
+            ...payload
+          })
+        });
+      } catch (_) {}
+    }
+
+    function failPending(room, id, label) {
+      const text = label || '发送失败';
+      markPendingFailedLocal(id, text);
+      notifyPending(room, { action: 'fail', id, label: text });
+    }
+
+    function buildMessageRow(msg) {
       const isSelf = msg.deviceId ? msg.deviceId === MY_CLIENT_ID : msg.sender === currentUser;
       const row = document.createElement('div');
       row.className = `msg-row ${isSelf ? 'self' : 'other'}`;
@@ -3632,8 +3855,38 @@
       contentWrap.appendChild(bubble);
       row.appendChild(avatar);
       row.appendChild(contentWrap);
-      msgBox.appendChild(row);
+      return row;
+    }
 
+    // 渲染单条消息（自动合并 5 分钟内的时间戳 + 去重；对应上传占位则原地替换，保持信息流顺序）
+    function appendMessage(msg) {
+      if (!msg || !msg.id || renderedIds.has(msg.id)) return;
+      renderedIds.add(msg.id);
+
+      const row = buildMessageRow(msg);
+      const pending = pendingRows.get(msg.id);
+      if (pending) {
+        if (pending.timer) clearTimeout(pending.timer);
+        pendingRows.delete(msg.id);
+        if (pending.row.parentNode) pending.row.replaceWith(row);
+        else msgBox.appendChild(row);
+        if (pending.nearBottom) msgBox.scrollTop = msgBox.scrollHeight;
+        return;
+      }
+
+      const emptyTip = msgBox.querySelector('.empty-tip');
+      if (emptyTip) emptyTip.remove();
+
+      // 超过 5 分钟插入一条微信风格时间胶囊
+      if (msg.timestamp - lastRenderTimestamp > 5 * 60 * 1000) {
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'time-divider';
+        timeDiv.textContent = formatWeChatTime(msg.timestamp);
+        msgBox.appendChild(timeDiv);
+      }
+      lastRenderTimestamp = msg.timestamp;
+
+      msgBox.appendChild(row);
       msgBox.scrollTop = msgBox.scrollHeight;
     }
 
@@ -3722,6 +3975,7 @@
       currentAvatarColor = pickAvatarColor(currentUser);
       renderedIds.clear();
       lastRenderTimestamp = 0;
+      clearPendingRows();
       onlineListEl.innerHTML = '';
       onlineCountEl.textContent = '0';
 
@@ -3786,6 +4040,13 @@
       });
       channel.subscribe('new-message', (message) => {
         appendMessage(message.data);
+      });
+      // 对方选图/文件后立刻广播上传中占位；失败/超时广播失败态
+      channel.subscribe('pending-message', (message) => {
+        renderPendingMessage(message.data);
+      });
+      channel.subscribe('pending-failed', (message) => {
+        if (message && message.data) markPendingFailedLocal(message.data.id, message.data.label);
       });
 
       // 3. Presence：进入在线集合，监听成员进入/离开/更新
@@ -3931,6 +4192,7 @@
       }
       presenceChannel = null;
       renderedIds.clear();
+      clearPendingRows();
       chatView.classList.add('hidden');
       loginView.classList.remove('hidden');
       onlineListEl.innerHTML = '';
@@ -4455,7 +4717,7 @@
       });
     }
 
-    async function sendAttachmentMessage(room, attachments) {
+    async function sendAttachmentMessage(room, attachments, pendingId) {
       const res = await fetch('/api/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4466,6 +4728,7 @@
           avatarColor: currentAvatarColor,
           avatar: currentAvatarType,
           text: '',
+          pendingId,
           attachments
         })
       });
@@ -4474,6 +4737,61 @@
         throw new Error(data.message || '发送失败，请稍后重试');
       }
       return data.message;
+    }
+
+    // 浏览器端生成缩略图（最长边 480px 的 JPEG，约 20~60KB），聊天区只加载它，点开或下载时用原图
+    const THUMB_MAX_SIDE = 480;
+    const THUMB_QUALITY = 0.72;
+    async function createImageThumbBlob(file) {
+      try {
+        if (!file || !/^image\//.test(file.type || '')) return null;
+        let source = null;
+        if (typeof createImageBitmap === 'function') {
+          try {
+            source = await createImageBitmap(file);
+          } catch (_) {
+            source = null;
+          }
+        }
+        let objectUrl = '';
+        if (!source) {
+          objectUrl = URL.createObjectURL(file);
+          source = await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('decode failed'));
+            img.src = objectUrl;
+          });
+        }
+        const width = source.width || source.naturalWidth || 0;
+        const height = source.height || source.naturalHeight || 0;
+        if (!width || !height) return null;
+        const scale = Math.min(1, THUMB_MAX_SIDE / Math.max(width, height));
+        const tw = Math.max(1, Math.round(width * scale));
+        const th = Math.max(1, Math.round(height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = tw;
+        canvas.height = th;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, tw, th);
+        if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(source, 0, 0, tw, th);
+        if (source.close) {
+          try { source.close(); } catch (_) {}
+        }
+        if (objectUrl) {
+          try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+        }
+        const blob = await new Promise((resolve) => {
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', THUMB_QUALITY);
+        });
+        if (!blob || !blob.size) return null;
+        return blob;
+      } catch (_) {
+        return null;
+      }
     }
 
     // 图片占位：count=1 单图骨架；count>1 堆叠骨架；失败时保留占位并显示破图图标
@@ -4539,17 +4857,29 @@
       if (!room || !files.length) return;
       const count = files.length;
 
-      // 先把占位消息放进聊天区，再开始预签名与直传
-      const { row, wrap } = createSelfPendingRow();
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble bubble-media pending-bubble';
-      const placeholder = createImagePlaceholder(count);
-      bubble.appendChild(placeholder.el);
-      wrap.appendChild(bubble);
-      msgBox.scrollTop = msgBox.scrollHeight;
+      // 立即显示本地上传占位并广播给房间内其他客户端（同一 id，正式消息到达后原地替换）
+      const pendingId = makeUuid();
+      renderPendingMessage({
+        id: pendingId,
+        kind: 'image',
+        count,
+        sender: currentUser,
+        deviceId: MY_CLIENT_ID,
+        avatarColor: currentAvatarColor,
+        avatar: currentAvatarType
+      });
+      notifyPending(room, { action: 'create', id: pendingId, kind: 'image', count });
+
+      const pendingEntry = pendingRows.get(pendingId);
+      const placeholder = pendingEntry ? pendingEntry.placeholder : null;
+      const abortPending = () => {
+        dropPendingRow(pendingId);
+        notifyPending(room, { action: 'fail', id: pendingId });
+      };
 
       const progress = new Array(count).fill(0);
       const updateProgress = () => {
+        if (!placeholder) return;
         const total = progress.reduce((sum, value) => sum + value, 0);
         const pct = Math.round(Math.max(0, Math.min(1, total / count)) * 100);
         placeholder.pill.textContent = `上传中 ${pct}%`;
@@ -4563,46 +4893,64 @@
         );
       } catch (err) {
         if (currentRoom !== room) {
-          row.remove();
+          abortPending();
           return;
         }
-        setImagePlaceholderFailed(placeholder);
+        failPending(room, pendingId, '发送失败');
         showToast(err.message || '上传准备失败，请稍后重试');
         return;
       }
       if (currentRoom !== room) {
-        row.remove();
+        abortPending();
         return;
       }
 
       const results = await Promise.all(
-        files.map((file, idx) => {
+        files.map(async (file, idx) => {
           const target = targets[idx];
-          if (!target) return Promise.resolve({ ok: false, error: new Error('上传准备失败') });
-          return putFileToR2(file, target, (p) => {
-            progress[idx] = Math.max(0, Math.min(1, p));
-            updateProgress();
-          })
-            .then(() => {
-              progress[idx] = 1;
-              updateProgress();
-              return {
-                ok: true,
-                attachment: {
-                  kind: 'image',
-                  key: target.key,
-                  name: target.name,
-                  size: target.size,
-                  mime: target.mime
-                }
-              };
+          if (!target) return { ok: false, error: new Error('上传准备失败') };
+
+          // 缩略图（≤480px JPEG）与原图并行直传；缩略图失败不影响原图发送，渲染时自动回退原图
+          const thumbTask = createImageThumbBlob(file)
+            .then((blob) => {
+              if (!blob || !target.thumbUploadUrl) return false;
+              return putFileToR2(
+                blob,
+                { uploadUrl: target.thumbUploadUrl, mime: target.thumbMime || 'image/jpeg' },
+                null
+              )
+                .then(() => true)
+                .catch(() => false);
             })
-            .catch((err) => ({ ok: false, error: err }));
+            .catch(() => false);
+
+          try {
+            await putFileToR2(file, target, (p) => {
+              progress[idx] = Math.max(0, Math.min(1, p));
+              updateProgress();
+            });
+            progress[idx] = 1;
+            updateProgress();
+            const thumbUploaded = await thumbTask;
+            return {
+              ok: true,
+              attachment: {
+                kind: 'image',
+                key: target.key,
+                name: target.name,
+                size: target.size,
+                mime: target.mime,
+                ...(thumbUploaded && target.thumbKey ? { thumbKey: target.thumbKey } : {})
+              }
+            };
+          } catch (err) {
+            return { ok: false, error: err };
+          }
         })
       );
 
       if (currentRoom !== room) {
-        row.remove();
+        abortPending();
         return;
       }
       const okAttachments = results.filter((r) => r.ok).map((r) => r.attachment);
@@ -4610,28 +4958,30 @@
 
       if (!okAttachments.length) {
         const firstErr = results.find((r) => !r.ok && r.error);
-        setImagePlaceholderFailed(placeholder);
+        failPending(room, pendingId, '发送失败');
         showToast(firstErr?.error?.message || '图片上传失败，请稍后重试');
         return;
       }
 
-      placeholder.pill.textContent = '发送中...';
+      if (placeholder) placeholder.pill.textContent = '发送中...';
       let sent;
       try {
-        sent = await sendAttachmentMessage(room, okAttachments);
+        sent = await sendAttachmentMessage(room, okAttachments, pendingId);
       } catch (err) {
         if (currentRoom === room) {
-          setImagePlaceholderFailed(placeholder);
+          failPending(room, pendingId, '发送失败');
           showToast(err.message || '发送失败，请稍后重试');
+        } else {
+          dropPendingRow(pendingId);
         }
         return;
       }
       if (currentRoom !== room) {
-        row.remove();
+        dropPendingRow(pendingId);
         return;
       }
 
-      row.remove();
+      // 正式消息与原占位共用 id：原地替换占位，不改变信息流顺序
       appendMessage(sent);
 
       if (failCount > 0) {
@@ -4654,41 +5004,33 @@
       const room = currentRoom;
       if (!room || !file) return;
 
-      // 先把文件占位卡片放进聊天区（骨架图标 + 进度条）
-      const { row, wrap } = createSelfPendingRow();
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble bubble-file pending-bubble';
-      const card = document.createElement('div');
-      card.className = 'file-card is-pending';
-      const icon = createFileIconEl();
-      icon.classList.add('is-skeleton');
-      const meta = document.createElement('span');
-      meta.className = 'file-meta';
-      const nameEl = document.createElement('span');
-      nameEl.className = 'file-name';
-      nameEl.textContent = file.name || '未命名文件';
-      const sizeEl = document.createElement('span');
-      sizeEl.className = 'file-size';
-      sizeEl.textContent = `准备上传... · ${formatBytes(file.size)}`;
-      meta.append(nameEl, sizeEl);
-      card.append(icon, meta);
-      const bar = document.createElement('div');
-      bar.className = 'upload-bar';
-      const fill = document.createElement('span');
-      fill.className = 'upload-bar-fill';
-      bar.appendChild(fill);
-      bubble.append(card, bar);
-      wrap.appendChild(bubble);
-      msgBox.scrollTop = msgBox.scrollHeight;
+      // 立即显示文件上传占位并广播给房间内其他客户端
+      const pendingId = makeUuid();
+      renderPendingMessage({
+        id: pendingId,
+        kind: 'file',
+        name: file.name,
+        size: file.size,
+        sender: currentUser,
+        deviceId: MY_CLIENT_ID,
+        avatarColor: currentAvatarColor,
+        avatar: currentAvatarType
+      });
+      notifyPending(room, {
+        action: 'create',
+        id: pendingId,
+        kind: 'file',
+        name: file.name,
+        size: file.size
+      });
 
-      const markFailed = (message) => {
-        card.classList.remove('is-pending');
-        card.classList.add('is-failed');
-        icon.classList.remove('is-skeleton');
-        icon.innerHTML = ICON_BROKEN;
-        sizeEl.textContent = '发送失败';
-        bar.remove();
-        if (currentRoom === room) showToast(message || '文件上传失败，请稍后重试');
+      const pendingEntry = pendingRows.get(pendingId);
+      const fc = pendingEntry ? pendingEntry.fileCard : null;
+      if (fc) fc.bar.classList.remove('is-remote'); // 自己上传显示真实进度条
+
+      const abortPending = () => {
+        dropPendingRow(pendingId);
+        notifyPending(room, { action: 'fail', id: pendingId });
       };
 
       let target;
@@ -4699,34 +5041,45 @@
         target = targets[0];
         if (!target) throw new Error('上传准备失败，请稍后重试');
       } catch (err) {
-        if (currentRoom === room) markFailed(err.message);
-        else row.remove();
+        if (currentRoom !== room) {
+          abortPending();
+        } else {
+          failPending(room, pendingId, '发送失败');
+          if (err?.message) showToast(err.message);
+        }
         return;
       }
       if (currentRoom !== room) {
-        row.remove();
+        abortPending();
         return;
       }
 
       try {
         await putFileToR2(file, target, (p) => {
+          if (!fc) return;
           const pct = Math.round(Math.max(0, Math.min(1, p)) * 100);
-          sizeEl.textContent = `${pct}% · ${formatBytes(file.size)}`;
-          fill.style.width = `${pct}%`;
+          fc.sizeEl.textContent = `${pct}% · ${formatBytes(file.size)}`;
+          fc.fill.style.width = `${pct}%`;
         });
         if (currentRoom !== room) {
-          row.remove();
+          abortPending();
           return;
         }
-        sizeEl.textContent = `发送中... · ${formatBytes(file.size)}`;
-        const sent = await sendAttachmentMessage(room, [
-          { kind: 'file', key: target.key, name: target.name, size: target.size, mime: target.mime }
-        ]);
-        row.remove();
+        if (fc) fc.sizeEl.textContent = `发送中... · ${formatBytes(file.size)}`;
+        const sent = await sendAttachmentMessage(
+          room,
+          [{ kind: 'file', key: target.key, name: target.name, size: target.size, mime: target.mime }],
+          pendingId
+        );
         if (currentRoom === room) appendMessage(sent);
+        else dropPendingRow(pendingId);
       } catch (err) {
-        if (currentRoom === room) markFailed(err.message || '文件上传失败，请稍后重试');
-        else row.remove();
+        if (currentRoom === room) {
+          failPending(room, pendingId, '发送失败');
+          showToast(err.message || '文件上传失败，请稍后重试');
+        } else {
+          dropPendingRow(pendingId);
+        }
       }
     }
 

@@ -86,7 +86,27 @@ export default async function handler(req, res) {
           { expiresIn: PUT_URL_TTL, signableHeaders: new Set(['content-type']) }
         );
         const url = await buildReadUrl(key, { name, kind });
-        results.push({ kind, key, name, size: Math.round(size), mime, uploadUrl, url });
+        // 预签名缩略图（浏览器生成 JPEG 后直传），用于聊天区预览节省流量
+        const thumbKey = makeObjectKey(room, 'thumb', name, 'image/jpeg');
+        const thumbUploadUrl = await getSignedUrl(
+          client,
+          new PutObjectCommand({ Bucket: R2_BUCKET, Key: thumbKey, ContentType: 'image/jpeg' }),
+          { expiresIn: PUT_URL_TTL, signableHeaders: new Set(['content-type']) }
+        );
+        const thumbUrl = await buildReadUrl(thumbKey, { kind: 'image' });
+        results.push({
+          kind,
+          key,
+          name,
+          size: Math.round(size),
+          mime,
+          uploadUrl,
+          url,
+          thumbKey,
+          thumbMime: 'image/jpeg',
+          thumbUploadUrl,
+          thumbUrl
+        });
       } else {
         if (size > MAX_FILE_BYTES) {
           return res.status(400).json({ error: 'FILE_TOO_LARGE', message: '单个文件不能超过 100MB' });
