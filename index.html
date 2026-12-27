@@ -457,6 +457,222 @@
       transform: scale(0.95);
     }
 
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* ================= 在线人数 & 悬浮列表 ================= */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .online-wrap { position: relative; }
+
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 0.5px solid var(--hairline);
+      background: rgba(120, 120, 128, 0.1);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: default;
+      user-select: none;
+      white-space: nowrap;
+      transition: background 0.2s ease;
+    }
+
+    .online-wrap:hover .online-pill,
+    .online-wrap.open .online-pill { background: rgba(120, 120, 128, 0.18); }
+
+    .online-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--wx-green);
+      box-shadow: 0 0 0 3px rgba(7, 193, 96, 0.18);
+      animation: onlinePulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes onlinePulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(7, 193, 96, 0.2); }
+      50% { box-shadow: 0 0 0 5px rgba(7, 193, 96, 0.06); }
+    }
+
+    .online-popover {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      padding-top: 10px;
+      z-index: 30;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px) scale(0.94);
+      transform-origin: top right;
+      pointer-events: none;
+      transition:
+        opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0s linear 0.26s;
+    }
+
+    .online-wrap:hover .online-popover,
+    .online-wrap.open .online-popover {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      transition:
+        opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0s;
+    }
+
+    .online-panel {
+      min-width: 188px;
+      max-width: 240px;
+      padding: 10px;
+      background: var(--glass-card);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 0.5px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .online-panel-title {
+      padding: 2px 6px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .online-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .online-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 10px;
+      animation: onlineItemIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(var(--i, 0) * 36ms);
+    }
+
+    @keyframes onlineItemIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .online-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .online-name {
+      font-size: 13px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .online-me-tag {
+      margin-left: auto;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      color: var(--text-secondary);
+      background: rgba(120, 120, 128, 0.14);
+      flex-shrink: 0;
+    }
+
+    .online-empty {
+      padding: 8px 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    /* ================= 登录房间校验 ================= */
+    .room-extra {
+      margin-top: 14px;
+      animation: revealExtra 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes revealExtra {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .room-hint {
+      margin: 0 0 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      background: rgba(7, 193, 96, 0.08);
+      border: 0.5px solid rgba(7, 193, 96, 0.2);
+      border-radius: 10px;
+    }
+
+    .form-error {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #FA5151;
+    }
+
+    .form-error:not(:empty) { margin: 10px 2px 0; }
+
+    .form-error.shake { animation: shakeX 0.32s ease; }
+
+    @keyframes shakeX {
+      20%, 60% { transform: translateX(-4px); }
+      40%, 80% { transform: translateX(4px); }
+    }
+
+    @media (max-width: 430px) {
+      .status-pill { padding: 3px 8px; }
+      #conn-text { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .online-dot,
+      .online-item,
+      .online-popover,
+      .room-extra,
+      .form-error.shake { animation: none !important; transition: none !important; }
+    }
+
     .empty-tip {
       margin: auto;
       text-align: center;
@@ -490,16 +706,23 @@
         <h1 class="login-title">轻聊空间</h1>
         <p class="login-sub">消息云端加密留存 7 天 · 到期自动销毁</p>
 
-        <form id="login-form">
+        <form id="login-form" novalidate>
           <div class="field-group">
-            <label class="field-label" for="username-input">你的昵称</label>
-            <input class="hig-input" type="text" id="username-input" placeholder="例如：林深 / Alex" required maxlength="20" autocomplete="off" />
+            <label class="field-label" for="room-input">请输入房间名称</label>
+            <input class="hig-input" type="text" id="room-input" placeholder="例如：bobo" value="lobby" required maxlength="20" autocomplete="off" />
           </div>
-          <div class="field-group">
-            <label class="field-label" for="room-input">房间暗号（相同暗号进入同一频道）</label>
-            <input class="hig-input" type="text" id="room-input" placeholder="默认：lobby" value="lobby" required maxlength="32" autocomplete="off" />
+
+          <!-- 房间已存在需密码 / 新建房间时淡入显示 -->
+          <div id="room-extra" class="hidden">
+            <p class="room-hint" id="room-hint"></p>
+            <div class="field-group">
+              <label class="field-label" for="room-password-input" id="room-password-label">房间密码</label>
+              <input class="hig-input" type="password" id="room-password-input" placeholder="请输入房间密码" maxlength="32" autocomplete="off" />
+            </div>
           </div>
-          <button class="btn-primary" type="submit">进入聊天室</button>
+
+          <p class="form-error" id="form-error" role="alert"></p>
+          <button class="btn-primary" type="submit" id="login-submit">进入聊天室</button>
         </form>
       </div>
     </section>
@@ -514,7 +737,21 @@
             <span id="conn-text">连接中</span>
           </span>
         </div>
-        <button class="btn-ghost" id="logout-btn" type="button">切换房间</button>
+        <div class="header-right">
+          <div class="online-wrap" id="online-wrap">
+            <button class="online-pill" id="online-pill" type="button" aria-haspopup="true" aria-expanded="false">
+              <span class="online-dot"></span>
+              <span><span id="online-count">0</span> 人在线</span>
+            </button>
+            <div class="online-popover" role="menu" aria-label="在线成员">
+              <div class="online-panel">
+                <div class="online-panel-title">当前在线</div>
+                <ul class="online-list" id="online-list"></ul>
+              </div>
+            </div>
+          </div>
+          <button class="btn-ghost" id="logout-btn" type="button">切换房间</button>
+        </div>
       </header>
 
       <main id="messages" aria-live="polite"></main>
@@ -546,12 +783,33 @@
     const connStatus = document.getElementById('conn-status');
     const connText = document.getElementById('conn-text');
 
+    // 登录表单（分步：房间名 -> 输入密码 / 创建房间）
+    const loginForm = document.getElementById('login-form');
+    const roomInput = document.getElementById('room-input');
+    const roomExtra = document.getElementById('room-extra');
+    const roomHint = document.getElementById('room-hint');
+    const roomPasswordInput = document.getElementById('room-password-input');
+    const passwordLabel = document.getElementById('room-password-label');
+    const formError = document.getElementById('form-error');
+    const loginSubmit = document.getElementById('login-submit');
+    const submitLabels = { room: '进入聊天室', password: '验证并进入', create: '创建并进入' };
+
+    // 在线成员
+    const onlineWrap = document.getElementById('online-wrap');
+    const onlinePill = document.getElementById('online-pill');
+    const onlineCountEl = document.getElementById('online-count');
+    const onlineListEl = document.getElementById('online-list');
+
     let currentUser = '';
     let currentRoom = '';
     let currentAvatarColor = '#07C160';
     let ablyClient = null;
+    let presenceChannel = null;
     let lastRenderTimestamp = 0;
+    let authStep = 'room'; // room | password | create
+    let formBusy = false;
     const renderedIds = new Set();
+    const MY_CLIENT_ID = getOrCreateClientId();
 
     // 为每个浏览器生成并持久化一个唯一 clientId（MAU 计费必需）
     function getOrCreateClientId() {
@@ -561,6 +819,25 @@
         localStorage.setItem('wx_hig_client_id', id);
       }
       return id;
+    }
+
+    // 没有昵称输入框后，为每台设备分配一个固定的访客昵称
+    function getOrCreateNickname() {
+      let name = localStorage.getItem('wx_hig_nickname');
+      if (!name) {
+        name = '访客' + Math.floor(1000 + Math.random() * 9000);
+        localStorage.setItem('wx_hig_nickname', name);
+      }
+      return name;
+    }
+
+    // 房间名称校验（需与 api/room.js、api/send.js 保持一致）
+    const ROOM_NAME_RE = /^[A-Za-z0-9_\-\u4e00-\u9fa5]+$/;
+    function validateRoomName(name) {
+      if (!name) return '请输入房间名称';
+      if (name.length > 20) return '房间名称不能超过 20 个字符';
+      if (!ROOM_NAME_RE.test(name)) return '房间名称仅支持中英文、数字、下划线和短横线';
+      return '';
     }
 
     // 根据昵称生成固定莫兰迪/微信色系头像底色
@@ -599,7 +876,7 @@
       }
       lastRenderTimestamp = msg.timestamp;
 
-      const isSelf = msg.sender === currentUser;
+      const isSelf = msg.deviceId ? msg.deviceId === MY_CLIENT_ID : msg.sender === currentUser;
       const row = document.createElement('div');
       row.className = `msg-row ${isSelf ? 'self' : 'other'}`;
 
@@ -636,15 +913,96 @@
       connText.textContent = label;
     }
 
+    // ---------------- 在线成员（Ably Presence） ----------------
+    async function refreshOnline(room, channel) {
+      if (currentRoom !== room || presenceChannel !== channel) return;
+      try {
+        const members = await channel.presence.get();
+        if (currentRoom !== room || presenceChannel !== channel) return;
+        renderOnline(members);
+      } catch (err) {
+        console.warn('获取在线列表失败:', err);
+      }
+    }
+
+    function renderOnline(members) {
+      const list = (members || []).map((m) => {
+        const data = m.data || {};
+        const name = data.name || '访客';
+        return {
+          clientId: m.clientId,
+          name,
+          color: data.color || pickAvatarColor(name),
+          isSelf: m.clientId === MY_CLIENT_ID
+        };
+      });
+      list.sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.name.localeCompare(b.name, 'zh-CN'));
+
+      onlineCountEl.textContent = String(list.length);
+      onlineListEl.innerHTML = '';
+
+      if (!list.length) {
+        const empty = document.createElement('li');
+        empty.className = 'online-empty';
+        empty.textContent = '暂无在线成员';
+        onlineListEl.appendChild(empty);
+        return;
+      }
+
+      list.forEach((member, index) => {
+        const item = document.createElement('li');
+        item.className = 'online-item';
+        item.style.setProperty('--i', index);
+
+        const avatar = document.createElement('span');
+        avatar.className = 'online-avatar';
+        avatar.style.backgroundColor = member.color;
+        avatar.textContent = Array.from(member.name)[0] || '?';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'online-name';
+        nameEl.textContent = member.name;
+
+        item.append(avatar, nameEl);
+        if (member.isSelf) {
+          const tag = document.createElement('span');
+          tag.className = 'online-me-tag';
+          tag.textContent = '我';
+          item.appendChild(tag);
+        }
+        onlineListEl.appendChild(item);
+      });
+    }
+
+    function setOnlineUnavailable() {
+      onlineCountEl.textContent = '–';
+      onlineListEl.innerHTML = '';
+      const item = document.createElement('li');
+      item.className = 'online-empty';
+      item.textContent = '在线状态不可用，请检查 Ably Key 的 Presence 权限';
+      onlineListEl.appendChild(item);
+    }
+
     // 核心视图切换：进入聊天室
-    async function enterChat(user, room) {
-      currentUser = user;
+    async function enterChat(room) {
       currentRoom = room;
-      currentAvatarColor = pickAvatarColor(user);
+      currentUser = getOrCreateNickname();
+      currentAvatarColor = pickAvatarColor(currentUser);
       renderedIds.clear();
       lastRenderTimestamp = 0;
+      onlineListEl.innerHTML = '';
+      onlineCountEl.textContent = '0';
 
-      document.getElementById('room-title').textContent = `${room}`;
+      localStorage.setItem('wx_hig_chat_session', JSON.stringify({ room }));
+      // 记录本标签页本次会话已验证过的房间，刷新页面无需重复输密码
+      try {
+        const unlocked = JSON.parse(sessionStorage.getItem('wx_hig_unlocked') || '[]');
+        if (!unlocked.includes(room)) {
+          unlocked.push(room);
+          sessionStorage.setItem('wx_hig_unlocked', JSON.stringify(unlocked));
+        }
+      } catch (_) {}
+      document.getElementById('room-title').textContent = room;
       loginView.classList.add('hidden');
       chatView.classList.remove('hidden');
 
@@ -664,55 +1022,212 @@
         msgBox.innerHTML = '<div class="empty-tip">历史消息加载失败，请检查网络或刷新重试</div>';
       }
 
-      // 2. 建立 Ably WebSocket 实时订阅
-      if (ablyClient) {
-        try { ablyClient.close(); } catch (_) {}
-      }
-
-      if (!ABLY_SUBSCRIBE_KEY || ABLY_SUBSCRIBE_KEY.includes('你的_ABLY')) {
-        setConnectionState(false, '未填Ably密钥');
-        return;
-      }
-
-      // MAU 计费账号要求设备端必须带唯一 clientId，且连接后不可更改
-      const clientId = getOrCreateClientId();
-
-      // v3 SDK：全局对象为 AblyPubSub，用 createClient 代替 new Ably.Realtime
-      ablyClient = AblyPubSub.createClient({
-        key: ABLY_SUBSCRIBE_KEY,
-        clientId
-      });
-
-      ablyClient.connection.on('connected', () => setConnectionState(true, '实时已连接'));
-      ablyClient.connection.on('connecting', () => setConnectionState(false, '连接中'));
-      ablyClient.connection.on('disconnected', () => setConnectionState(false, '重连中'));
-      ablyClient.connection.on('failed', () => setConnectionState(false, '连接失败'));
-
-      const channel = ablyClient.channels.get(`room-${room}`);
-      channel.subscribe('new-message', (message) => {
-        appendMessage(message.data);
-      });
-    }
-
-    // 退出/切换房间
-    document.getElementById('logout-btn').addEventListener('click', () => {
-      localStorage.removeItem('wx_hig_chat_session');
+      // 2. 建立 Ably 实时订阅 + 在线状态
       if (ablyClient) {
         try { ablyClient.close(); } catch (_) {}
         ablyClient = null;
       }
+      presenceChannel = null;
+
+      if (!ABLY_SUBSCRIBE_KEY || ABLY_SUBSCRIBE_KEY.includes('你的_ABLY')) {
+        setConnectionState(false, '未填Ably密钥');
+        setOnlineUnavailable();
+        return;
+      }
+
+      // v3 SDK：全局对象为 AblyPubSub，用 createClient 代替 new Ably.Realtime
+      // MAU 计费账号要求设备端必须带唯一 clientId
+      const client = AblyPubSub.createClient({
+        key: ABLY_SUBSCRIBE_KEY,
+        clientId: MY_CLIENT_ID
+      });
+      ablyClient = client;
+
+      client.connection.on('connected', () => setConnectionState(true, '实时已连接'));
+      client.connection.on('connecting', () => setConnectionState(false, '连接中'));
+      client.connection.on('disconnected', () => setConnectionState(false, '重连中'));
+      client.connection.on('failed', () => setConnectionState(false, '连接失败'));
+
+      const channel = client.channels.get(`room-${room}`);
+      channel.subscribe('new-message', (message) => {
+        appendMessage(message.data);
+      });
+
+      // 3. Presence：进入在线集合，监听成员进入/离开/更新
+      presenceChannel = channel;
+      try {
+        channel.presence.subscribe(() => refreshOnline(room, channel));
+        await channel.presence.enter({ name: currentUser, color: currentAvatarColor });
+        await refreshOnline(room, channel);
+      } catch (err) {
+        console.warn('在线状态不可用（请确认 Ably API Key 已勾选 Presence 权限）:', err);
+        setOnlineUnavailable();
+      }
+    }
+
+    // ---------------- 退出 / 切换房间 ----------------
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('wx_hig_chat_session');
+      sessionStorage.removeItem('wx_hig_unlocked');
+      if (ablyClient) {
+        try { ablyClient.close(); } catch (_) {}
+        ablyClient = null;
+      }
+      presenceChannel = null;
       chatView.classList.add('hidden');
       loginView.classList.remove('hidden');
+      onlineListEl.innerHTML = '';
+      onlineCountEl.textContent = '0';
+      showFormError('');
+      setAuthStep('room');
+      roomInput.value = currentRoom || '';
+      setTimeout(() => { roomInput.focus(); roomInput.select(); }, 60);
     });
 
-    // 登录表单提交
-    document.getElementById('login-form').addEventListener('submit', (e) => {
+    // 关闭页面时主动断开，让其他成员尽快看到自己离线
+    window.addEventListener('pagehide', () => {
+      if (ablyClient) { try { ablyClient.close(); } catch (_) {} }
+    });
+
+    // 在线人数浮层：鼠标悬停由 CSS 驱动，这里补充点击/触屏与无障碍状态
+    function setOnlineOpen(open) {
+      onlineWrap.classList.toggle('open', open);
+      onlinePill.setAttribute('aria-expanded', String(open));
+    }
+    onlineWrap.addEventListener('mouseenter', () => setOnlineOpen(true));
+    onlineWrap.addEventListener('mouseleave', () => setOnlineOpen(false));
+    onlinePill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOnlineOpen(!onlineWrap.classList.contains('open'));
+    });
+    document.addEventListener('click', (e) => {
+      if (!onlineWrap.contains(e.target)) setOnlineOpen(false);
+    });
+
+    // ---------------- 登录表单：分步校验 ----------------
+    function showFormError(message) {
+      formError.textContent = message || '';
+      formError.classList.remove('shake');
+      if (message) {
+        void formError.offsetWidth; // 重新触发抖动动画
+        formError.classList.add('shake');
+      }
+    }
+
+    function setFormBusy(busy, busyText) {
+      formBusy = busy;
+      loginSubmit.disabled = busy;
+      loginSubmit.textContent = busy ? busyText : submitLabels[authStep];
+    }
+
+    function setAuthStep(step) {
+      authStep = step;
+      loginSubmit.textContent = submitLabels[step];
+      roomPasswordInput.value = '';
+      if (step === 'room') {
+        roomExtra.classList.add('hidden');
+        return;
+      }
+      roomExtra.classList.remove('hidden');
+      roomExtra.style.animation = 'none';
+      void roomExtra.offsetWidth;
+      roomExtra.style.animation = '';
+      if (step === 'password') {
+        roomHint.textContent = '房间已经存在，输入密码即可进入，如需创建新房间请修改房间名称';
+        passwordLabel.textContent = '房间密码';
+        roomPasswordInput.placeholder = '请输入房间密码';
+      } else {
+        roomHint.textContent = '该房间尚未创建。可设置密码保护房间，留空则任何人都能直接进入';
+        passwordLabel.textContent = '设置房间密码（可选）';
+        roomPasswordInput.placeholder = '留空表示不设密码';
+      }
+      setTimeout(() => roomPasswordInput.focus(), 80);
+    }
+
+    // 房间名称一改动，就回到第一步重新校验
+    roomInput.addEventListener('input', () => {
+      showFormError('');
+      if (authStep !== 'room') setAuthStep('room');
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const user = document.getElementById('username-input').value.trim();
-      const room = document.getElementById('room-input').value.trim() || 'lobby';
-      if (!user) return;
-      localStorage.setItem('wx_hig_chat_session', JSON.stringify({ user, room }));
-      enterChat(user, room);
+      if (formBusy) return;
+
+      const room = roomInput.value.trim();
+      const roomError = validateRoomName(room);
+      if (roomError) return showFormError(roomError);
+
+      // 第一步：只有房间名，先查房间是否存在 / 是否需要密码
+      if (authStep === 'room') {
+        setFormBusy(true, '检查房间...');
+        try {
+          const res = await fetch(`/api/room?roomId=${encodeURIComponent(room)}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || '房间检查失败');
+          showFormError('');
+          if (!data.exists) setAuthStep('create');
+          else if (data.hasPassword) setAuthStep('password');
+          else await enterChat(room);
+        } catch (err) {
+          showFormError(err.message || '网络异常，请稍后重试');
+        } finally {
+          setFormBusy(false);
+        }
+        return;
+      }
+
+      // 第二 / 三步：验证密码或创建房间
+      const password = roomPasswordInput.value;
+      if (authStep === 'password' && !password) return showFormError('请输入房间密码');
+      if (authStep === 'create' && password && (password.length < 4 || password.length > 32)) {
+        return showFormError('房间密码需为 4-32 位，留空表示不设密码');
+      }
+
+      setFormBusy(true, authStep === 'create' ? '创建中...' : '验证中...');
+      try {
+        const res = await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            roomId: room,
+            action: authStep === 'create' ? 'create' : 'join',
+            password
+          })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showFormError(data.message || '操作失败，请重试');
+          if (data.error === 'WRONG_PASSWORD') roomPasswordInput.select();
+          return;
+        }
+
+        if (data.ok) {
+          showFormError('');
+          await enterChat(room);
+          return;
+        }
+
+        // 创建时被别人抢先创建 / 加入时房间刚好过期
+        if (data.code === 'ROOM_EXISTS') {
+          if (data.hasPassword) {
+            setAuthStep('password');
+            showFormError('房间已存在，请输入密码进入');
+          } else {
+            await enterChat(room);
+          }
+        } else if (data.code === 'ROOM_NOT_FOUND') {
+          setAuthStep('create');
+          showFormError('房间刚刚失效，可直接创建进入');
+        } else {
+          showFormError(data.message || '操作失败，请重试');
+        }
+      } catch (err) {
+        showFormError('网络异常，请稍后重试');
+      } finally {
+        setFormBusy(false);
+      }
     });
 
     // 输入框自适应高度与发送按钮状态
@@ -749,6 +1264,7 @@
           body: JSON.stringify({
             roomId: currentRoom,
             sender: currentUser,
+            deviceId: MY_CLIENT_ID,
             avatarColor: currentAvatarColor,
             text
           })
@@ -765,15 +1281,28 @@
       }
     });
 
-    // 页面首次打开时自动恢复上次会话
+    // 页面首次打开时自动恢复上次会话（需重新确认房间状态，带密码的房间不会绕过验证）
+    async function resumeRoom(room) {
+      try {
+        const res = await fetch(`/api/room?roomId=${encodeURIComponent(room)}`);
+        const data = await res.json();
+        if (!res.ok || !data.exists) return;
+        if (data.hasPassword) {
+          let unlocked = [];
+          try { unlocked = JSON.parse(sessionStorage.getItem('wx_hig_unlocked') || '[]'); } catch (_) {}
+          if (!unlocked.includes(room)) return; // 留在登录页，手动输入密码
+        }
+        await enterChat(room);
+      } catch (_) {}
+    }
+
     const saved = localStorage.getItem('wx_hig_chat_session');
     if (saved) {
       try {
-        const { user, room } = JSON.parse(saved);
-        if (user && room) {
-          document.getElementById('username-input').value = user;
-          document.getElementById('room-input').value = room;
-          enterChat(user, room);
+        const { room } = JSON.parse(saved);
+        if (room) {
+          roomInput.value = room;
+          resumeRoom(room);
         }
       } catch (_) {}
     }
