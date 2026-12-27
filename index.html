@@ -22,6 +22,13 @@
       /* 微信经典语义色 + Apple HIG 现代毛玻璃质感变量 */
       --wx-green: #07C160;
       --wx-green-hover: #06AD56;
+      /* 小熊主题主色：取自 logo 肤色（蜂蜜黄）+ 深可可文字，保证质感与对比度 */
+      --accent: #E9A63A;
+      --accent-hover: #DE9526;
+      --accent-ink: #3F270D;
+      --accent-ring: rgba(233, 166, 58, 0.28);
+      --accent-soft: rgba(233, 166, 58, 0.16);
+      --accent-text: #B07212;
       --wx-bubble-self: #95EC69;
       --wx-bubble-other: rgba(255, 255, 255, 0.88);
       --bg-canvas: #EDEDED;
@@ -39,6 +46,12 @@
 
     @media (prefers-color-scheme: dark) {
       :root {
+        --accent: #E9A63A;
+        --accent-hover: #F0B14E;
+        --accent-ink: #33200A;
+        --accent-ring: rgba(233, 166, 58, 0.32);
+        --accent-soft: rgba(233, 166, 58, 0.18);
+        --accent-text: #F2C069;
         --wx-bubble-self: #28B561;
         --wx-bubble-other: rgba(44, 44, 46, 0.85);
         --bg-canvas: #111111;
@@ -67,8 +80,8 @@
       background-color: var(--bg-canvas);
       /* 柔和动态氛围背景，衬托 HIG 亚克力玻璃透光效果 */
       background-image:
-        radial-gradient(at 15% 10%, rgba(7, 193, 96, 0.14) 0px, transparent 50%),
-        radial-gradient(at 85% 90%, rgba(16, 174, 255, 0.12) 0px, transparent 50%);
+        radial-gradient(at 15% 10%, rgba(243, 190, 79, 0.22) 0px, transparent 52%),
+        radial-gradient(at 85% 90%, rgba(232, 112, 96, 0.13) 0px, transparent 50%);
       overflow: hidden;
     }
 
@@ -126,19 +139,13 @@
     }
 
     .brand-badge {
-      width: 72px;
-      height: 72px;
-      border-radius: 20px;
-      background: #fff;
+      width: 88px;
+      height: 88px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 16px;
-      overflow: hidden;
-      box-shadow:
-        0 12px 28px rgba(196, 132, 22, 0.20),
-        0 2px 8px rgba(0, 0, 0, 0.06),
-        0 0 0 0.5px rgba(0, 0, 0, 0.05);
+      margin: 0 auto 12px;
+      background: transparent;
     }
 
     .brand-badge img {
@@ -149,6 +156,9 @@
       user-select: none;
       -webkit-user-drag: none;
       pointer-events: none;
+      filter:
+        drop-shadow(0 10px 16px rgba(180, 118, 20, 0.22))
+        drop-shadow(0 2px 3px rgba(60, 35, 10, 0.10));
     }
 
     .login-title {
@@ -194,8 +204,8 @@
 
     .hig-input:focus {
       background: var(--wx-bubble-other);
-      border-color: var(--wx-green);
-      box-shadow: 0 0 0 3px rgba(7, 193, 96, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
     }
 
     .btn-primary {
@@ -204,16 +214,23 @@
       margin-top: 8px;
       border: none;
       border-radius: 12px;
-      background: var(--wx-green);
-      color: #fff;
+      background: linear-gradient(180deg, #F4C162 0%, var(--accent) 100%);
+      color: var(--accent-ink);
       font-size: 16px;
       font-weight: 600;
+      letter-spacing: 0.02em;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.15s ease;
+      box-shadow:
+        0 6px 16px rgba(206, 142, 34, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
     }
 
     .btn-primary:hover {
-      background: var(--wx-green-hover);
+      filter: brightness(0.96) saturate(1.06);
+      box-shadow:
+        0 8px 20px rgba(206, 142, 34, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
 
     .btn-primary:active {
@@ -487,7 +504,8 @@
     }
 
     .input-wrap:focus-within {
-      border-color: var(--wx-green);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
     }
 
     #msg-input {
@@ -496,11 +514,15 @@
       background: transparent;
       color: var(--text-primary);
       font-size: 15px;
-      line-height: 1.4;
-      max-height: 100px;
+      line-height: 1.45;
+      max-height: 128px;
+      padding: 0;
+      margin: 0;
       resize: none;
       outline: none;
       font-family: inherit;
+      overflow-y: hidden;
+      word-break: break-word;
     }
 
     .btn-send {
@@ -508,22 +530,121 @@
       padding: 0 18px;
       border: none;
       border-radius: 18px;
-      background: var(--wx-green);
-      color: #fff;
+      background: linear-gradient(180deg, #F4C162 0%, var(--accent) 100%);
+      color: var(--accent-ink);
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.12s ease, opacity 0.15s;
+      box-shadow: 0 4px 12px rgba(206, 142, 34, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      transition: transform 0.12s ease, opacity 0.15s, filter 0.15s;
+    }
+
+    .btn-send:not(:disabled):hover {
+      filter: brightness(0.96) saturate(1.06);
     }
 
     .btn-send:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     .btn-send:not(:disabled):active {
       transform: scale(0.95);
+    }
+
+    /* 表情按钮（仿微信：输入框右侧） */
+    .emoji-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+      border: 0.5px solid var(--hairline);
+      background: rgba(120, 120, 128, 0.1);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .emoji-btn:hover { background: rgba(120, 120, 128, 0.18); }
+    .emoji-btn:active { transform: scale(0.92); }
+
+    .emoji-btn[aria-expanded="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(233, 166, 58, 0.38);
+      color: var(--accent-text);
+    }
+
+    /* 表情面板：嵌在底部栏内，展开时聊天区自动让出高度 */
+    .emoji-panel {
+      max-height: 0;
+      opacity: 0;
+      margin-top: 0;
+      padding-top: 0;
+      overflow: hidden;
+      border-top: 0 solid transparent;
+      transition:
+        max-height 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+        margin-top 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+        padding-top 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.2s ease;
+    }
+
+    .emoji-panel.open {
+      max-height: 274px;
+      opacity: 1;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 0.5px solid var(--hairline);
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      max-height: 256px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 1px 2px 4px;
+    }
+
+    .emoji-item {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+      font-size: 26px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Android Emoji", sans-serif;
+      transition: background 0.12s ease, transform 0.12s ease;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .emoji-item:hover { background: rgba(120, 120, 128, 0.12); }
+    .emoji-item:active {
+      background: var(--accent-soft);
+      transform: scale(0.88);
+    }
+
+    @media (max-width: 380px) {
+      .emoji-item { font-size: 24px; height: 36px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .emoji-panel, .emoji-item { transition: none !important; }
     }
 
     .btn-primary:disabled {
@@ -1218,7 +1339,7 @@
     <section id="login-view">
       <div class="login-card">
         <div class="brand-badge" aria-hidden="true">
-          <img src="assets/logo-160.webp" width="72" height="72" alt="" decoding="async" />
+          <img src="assets/logo-160.webp" width="88" height="88" alt="" decoding="async" />
         </div>
         <h1 class="login-title">轻聊空间</h1>
         <p class="login-sub">消息云端加密留存 7 天 · 到期自动销毁</p>
@@ -1280,10 +1401,21 @@
       <footer class="chat-footer">
         <form id="chat-form">
           <div class="input-wrap">
-            <textarea id="msg-input" rows="1" placeholder="发消息... (Enter 发送，Shift+Enter 换行)" maxlength="1000"></textarea>
+            <textarea id="msg-input" rows="1" placeholder="发消息..." maxlength="1000" autocomplete="off"></textarea>
           </div>
+          <button class="emoji-btn" id="emoji-btn" type="button" aria-label="表情" aria-haspopup="true" aria-expanded="false" aria-controls="emoji-panel">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" />
+              <circle cx="8.6" cy="10" r="1.25" fill="currentColor" />
+              <circle cx="15.4" cy="10" r="1.25" fill="currentColor" />
+              <path d="M7.9 14.1c.9 1.5 2.4 2.4 4.1 2.4s3.2-.9 4.1-2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          </button>
           <button class="btn-send" id="send-btn" type="submit" disabled>发送</button>
         </form>
+        <div class="emoji-panel" id="emoji-panel" aria-hidden="true">
+          <div class="emoji-grid" id="emoji-grid" role="group" aria-label="常用表情"></div>
+        </div>
       </footer>
     </section>
   </div>
@@ -1453,7 +1585,10 @@
       if (alias) return alias;
       // Pixel 等 UA 里本身就是营销名
       if (/^Pixel\b/i.test(model)) return `Google ${model.replace(/^Google\s+/i, '')}`;
-      return model;
+      // 已带品牌词的市场名可以原样展示（如 "Xiaomi 14"、"OnePlus 12"）
+      if (/^(?:Google\s+Pixel|Xiaomi|Redmi|POCO|OPPO|vivo|iQOO|HUAWEI|HONOR|OnePlus|realme|MEIZU|Samsung|Galaxy|SONY|Xperia|Motorola|moto|Nokia|Nothing|ZTE|nubia|Lenovo|ASUS|HTC)\b/i.test(model)) return model;
+      // 识别不出具体机型的内部代号：退回大类，避免出现 “xx的 2407FRK8EC”
+      return '';
     }
 
     // 从 UA 的 "(Linux; Android 14; 23116PN5BC Build/...)" 中取出型号
@@ -1913,6 +2048,7 @@
       if (e.key === 'Escape') {
         closeActionSheet();
         closeSettings();
+        setEmojiPanel(false);
       }
     });
 
@@ -2273,6 +2409,7 @@
       onlineListEl.innerHTML = '';
       onlineCountEl.textContent = '0';
       showFormError('');
+      setEmojiPanel(false);
       setAuthStep('room');
     }
 
@@ -2440,15 +2577,112 @@
       }
     });
 
-    // 输入框自适应高度与发送按钮状态
-    msgInput.addEventListener('input', () => {
-      sendBtn.disabled = !msgInput.value.trim();
+    // ---------------- 输入框：手机端换行 / 自适应高度 / 表情面板（仿微信） ----------------
+    const IS_TOUCH_UI = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const MSG_MAX_HEIGHT = 128;
+    const emojiBtn = document.getElementById('emoji-btn');
+    const emojiPanel = document.getElementById('emoji-panel');
+    const emojiGrid = document.getElementById('emoji-grid');
+    let lastCaret = 0;
+
+    // 原生 Apple 系统 Emoji 精选 42 个高频情绪（7 列 × 6 行；不加载任何图片资源）
+    const EMOJI_LIST = [
+      '😀', '😄', '😂', '🤣', '😊', '😍', '🥰',
+      '😘', '😋', '😜', '🤪', '🤔', '🤭', '😅',
+      '😭', '🥹', '😢', '😤', '😡', '🥺', '😳',
+      '😱', '😴', '🤗', '🤫', '😎', '🥳', '😇',
+      '🙄', '😬', '😐', '😑', '🤩', '😷', '🤒',
+      '🤕', '😵', '🫠', '🙃', '😌', '😏', '🤤'
+    ];
+
+    // 手机上只提示“发消息...”；桌面端保留 Enter 发送提示
+    msgInput.placeholder = IS_TOUCH_UI ? '发消息...' : '发消息... (Enter 发送，Shift+Enter 换行)';
+
+    // 随内容自动增高，超过 128px 后内部滚动
+    function syncInputHeight() {
       msgInput.style.height = 'auto';
-      msgInput.style.height = Math.min(msgInput.scrollHeight, 100) + 'px';
+      const next = Math.min(msgInput.scrollHeight, MSG_MAX_HEIGHT);
+      msgInput.style.height = next + 'px';
+      msgInput.style.overflowY = msgInput.scrollHeight > MSG_MAX_HEIGHT ? 'auto' : 'hidden';
+    }
+
+    function rememberCaret() {
+      if (document.activeElement === msgInput && typeof msgInput.selectionEnd === 'number') {
+        lastCaret = msgInput.selectionEnd;
+      }
+    }
+    document.addEventListener('selectionchange', rememberCaret);
+
+    function setEmojiPanel(open) {
+      const willOpen = Boolean(open);
+      emojiPanel.classList.toggle('open', willOpen);
+      emojiPanel.setAttribute('aria-hidden', String(!willOpen));
+      emojiBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen && IS_TOUCH_UI) {
+        // 手机端展开表情面板时收起键盘（与微信一致）
+        rememberCaret();
+        try { msgInput.blur(); } catch (_) {}
+      }
+    }
+
+    function insertEmoji(emoji) {
+      const v = msgInput.value;
+      let start;
+      let end;
+      if (document.activeElement === msgInput && typeof msgInput.selectionStart === 'number') {
+        start = msgInput.selectionStart;
+        end = msgInput.selectionEnd;
+      } else {
+        const pos = Math.max(0, Math.min(lastCaret, v.length));
+        start = pos;
+        end = pos;
+      }
+      const next = v.slice(0, start) + emoji + v.slice(end);
+      if (next.length > msgInput.maxLength) return;
+      msgInput.value = next;
+      const pos = start + emoji.length;
+      lastCaret = pos;
+      try { msgInput.setSelectionRange(pos, pos); } catch (_) {}
+      sendBtn.disabled = !msgInput.value.trim();
+      syncInputHeight();
+      if (!IS_TOUCH_UI) msgInput.focus();
+    }
+
+    EMOJI_LIST.forEach((emoji) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'emoji-item';
+      btn.textContent = emoji;
+      btn.setAttribute('aria-label', `表情 ${emoji}`);
+      btn.addEventListener('mousedown', (e) => e.preventDefault()); // 桌面端点击不夺走输入框焦点
+      btn.addEventListener('click', () => insertEmoji(emoji));
+      emojiGrid.appendChild(btn);
     });
 
-    // 支持 Enter 发送，Shift + Enter 换行（微信桌面端一致交互）
+    emojiBtn.addEventListener('click', () => {
+      setEmojiPanel(!emojiPanel.classList.contains('open'));
+    });
+
+    // 点击输入框或页面其他区域收起表情面板
+    msgInput.addEventListener('pointerdown', () => setEmojiPanel(false));
+    document.addEventListener('pointerdown', (e) => {
+      if (!emojiPanel.classList.contains('open')) return;
+      if (emojiPanel.contains(e.target) || emojiBtn.contains(e.target) || e.target === msgInput) return;
+      setEmojiPanel(false);
+    });
+
+    // 输入框自适应高度、记录光标位置与发送按钮状态
+    msgInput.addEventListener('input', () => {
+      sendBtn.disabled = !msgInput.value.trim();
+      syncInputHeight();
+      rememberCaret();
+    });
+    ['keyup', 'click', 'select', 'blur'].forEach((evt) => msgInput.addEventListener(evt, rememberCaret));
+
+    // 键盘行为：桌面端 Enter 发送、Shift+Enter 换行；手机端回车直接换行（与微信一致）
     msgInput.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return; // 中文输入法组字中不拦截
+      if (IS_TOUCH_UI) return;
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         if (msgInput.value.trim()) {
@@ -2464,7 +2698,9 @@
       if (!text) return;
 
       msgInput.value = '';
+      lastCaret = 0;
       msgInput.style.height = 'auto';
+      syncInputHeight();
       sendBtn.disabled = true;
 
       try {
