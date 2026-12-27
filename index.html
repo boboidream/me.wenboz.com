@@ -12,8 +12,9 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
-  <meta name="theme-color" content="#07C160" />
+  <meta name="theme-color" content="#F3BE4F" />
   <meta name="apple-mobile-web-app-title" content="轻聊空间" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
   <!-- 极速引入 Ably 浏览器端 SDK（自带边缘加速与断线自动补发） -->
   <script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
   <style>
@@ -125,16 +126,29 @@
     }
 
     .brand-badge {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #09D36B 0%, #06AD56 100%);
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 18px;
-      box-shadow: 0 8px 20px rgba(7, 193, 96, 0.28);
-      color: #fff;
+      margin: 0 auto 16px;
+      overflow: hidden;
+      box-shadow:
+        0 12px 28px rgba(196, 132, 22, 0.20),
+        0 2px 8px rgba(0, 0, 0, 0.06),
+        0 0 0 0.5px rgba(0, 0, 0, 0.05);
+    }
+
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
     }
 
     .login-title {
@@ -758,103 +772,101 @@
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
 
-    /* ================= 长按消息操作面板 & 轻提示 ================= */
-    .action-sheet-mask {
+    /* ================= 长按消息：贴手边的 iPhone 风格小浮窗（仅「复制」） ================= */
+    .copy-layer {
       position: fixed;
       inset: 0;
       z-index: 100;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding: 16px;
-      padding-bottom: calc(16px + env(safe-area-inset-bottom));
-      background: rgba(0, 0, 0, 0.32);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.24s ease, visibility 0s linear 0.24s;
+      pointer-events: none;
     }
 
-    .action-sheet-mask.open {
-      opacity: 1;
-      visibility: visible;
-      transition: opacity 0.24s ease, visibility 0s;
-    }
+    .copy-layer.open { pointer-events: auto; }
 
-    .action-sheet {
-      width: 100%;
-      max-width: 380px;
-      transform: translateY(28px) scale(0.96);
+    .copy-pop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(250, 250, 250, 0.78);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border: 0.5px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.16),
+        0 2px 6px rgba(0, 0, 0, 0.08),
+        inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
+      transform-origin: var(--origin-x, 50%) var(--origin-y, 100%);
+      transform: scale(0.55);
       opacity: 0;
       transition:
-        transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
-        opacity 0.22s ease;
+        transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 0.14s ease;
+      will-change: transform, opacity;
     }
 
-    .action-sheet-mask.open .action-sheet {
-      transform: translateY(0) scale(1);
+    .copy-layer.open .copy-pop {
+      transform: scale(1);
       opacity: 1;
     }
 
-    .action-sheet-preview {
-      margin: 0 0 10px;
-      padding: 12px 14px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--text-primary);
-      background: var(--glass-card);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      border: 0.5px solid var(--glass-border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-soft);
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      white-space: pre-wrap;
-      word-break: break-word;
-      user-select: text;
-      -webkit-user-select: text;
+    .copy-pop-arrow {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: rgba(250, 250, 250, 0.92);
+      transform: rotate(45deg);
+      pointer-events: none;
     }
 
-    .action-sheet-group {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background: var(--glass-card);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      border: 0.5px solid var(--glass-border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-soft);
+    .copy-pop[data-placement="top"] .copy-pop-arrow {
+      bottom: -5px;
+      box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.07);
     }
 
-    .action-sheet-btn {
+    .copy-pop[data-placement="bottom"] .copy-pop-arrow {
+      top: -5px;
+      box-shadow: -2px -2px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .copy-pop-btn {
       appearance: none;
-      height: 52px;
-      padding: 0 16px;
       border: 0;
       background: transparent;
+      color: #191919;
+      height: 38px;
+      padding: 0 20px;
+      border-radius: 999px;
       font-family: inherit;
-      font-size: 16px;
-      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: 0.02em;
       cursor: pointer;
-      transition: background 0.15s ease;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.12s ease;
     }
 
-    .action-sheet-btn + .action-sheet-btn {
-      border-top: 0.5px solid var(--hairline);
+    .copy-pop-btn:active {
+      background: rgba(0, 0, 0, 0.08);
+      transform: scale(0.94);
     }
 
-    .action-sheet-btn:active {
-      background: rgba(120, 120, 128, 0.14);
-    }
-
-    .action-sheet-btn.primary {
-      color: var(--wx-green);
-      font-weight: 600;
+    @media (prefers-color-scheme: dark) {
+      .copy-pop {
+        background: rgba(44, 44, 46, 0.8);
+        border-color: rgba(255, 255, 255, 0.14);
+        box-shadow:
+          0 12px 32px rgba(0, 0, 0, 0.5),
+          0 2px 8px rgba(0, 0, 0, 0.35),
+          inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+      }
+      .copy-pop-arrow { background: rgba(48, 48, 50, 0.94); }
+      .copy-pop-btn { color: #F5F5F7; }
+      .copy-pop-btn:active { background: rgba(255, 255, 255, 0.12); }
     }
 
     .toast {
@@ -884,8 +896,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .action-sheet-mask,
-      .action-sheet,
+      .copy-pop,
       .toast { transition: none !important; }
     }
 
@@ -915,74 +926,92 @@
       inset: 0;
       z-index: 90;
       pointer-events: none;
-      --settings-w: clamp(272px, 34vw, 392px);
+      --settings-w: clamp(280px, 33vw, 388px);
     }
 
     .settings-layer.open { pointer-events: auto; }
 
+    /* 仅保留一层轻柔遮罩：压暗背景但不做整屏重模糊，突出抽屉玻璃的通透感 */
     .settings-backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.26);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
+      background: rgba(0, 0, 0, 0.16);
+      backdrop-filter: blur(8px) saturate(120%);
+      -webkit-backdrop-filter: blur(8px) saturate(120%);
       opacity: 0;
-      transition: opacity 0.34s ease;
+      transition: opacity 0.36s ease;
     }
 
     .settings-layer.open .settings-backdrop { opacity: 1; }
 
-    /* 抽屉下方的垫底层，露出一点边缘形成堆叠层次 */
-    .settings-under {
-      position: absolute;
-      top: 14px;
-      right: 0;
-      bottom: 14px;
-      width: var(--settings-w);
-      max-width: 82vw;
-      border-radius: 24px 0 0 24px;
-      border: 0.5px solid var(--glass-border);
-      border-right: 0;
-      background: var(--glass-card);
-      backdrop-filter: blur(18px) saturate(150%);
-      -webkit-backdrop-filter: blur(18px) saturate(150%);
-      box-shadow: -10px 0 24px rgba(0, 0, 0, 0.06);
-      opacity: 0;
-      transform: translateX(104%) scale(0.985);
-      transform-origin: right center;
-      transition:
-        transform 0.46s cubic-bezier(0.32, 0.72, 0, 1) 0.05s,
-        opacity 0.3s ease 0.05s;
-    }
-
-    .settings-layer.open .settings-under {
-      opacity: 1;
-      transform: translateX(-10px) scale(0.985);
-    }
-
+    /* 单层 Apple 液态玻璃：通透渐变 + 高光描边 + 深阴影 + 顶部内高光，不再叠加垫底层 */
     .settings-drawer {
       position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
       width: var(--settings-w);
-      max-width: 82vw;
+      max-width: calc(100vw - 24px);
       display: flex;
       flex-direction: column;
-      padding: calc(18px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
-      border-radius: 24px 0 0 24px;
-      border-left: 0.5px solid var(--glass-border);
-      background: var(--glass-card);
-      backdrop-filter: blur(34px) saturate(190%);
-      -webkit-backdrop-filter: blur(34px) saturate(190%);
-      box-shadow: -28px 0 70px rgba(0, 0, 0, 0.22);
+      padding: calc(20px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      background: linear-gradient(
+        158deg,
+        rgba(255, 255, 255, 0.74) 0%,
+        rgba(255, 255, 255, 0.54) 48%,
+        rgba(246, 246, 249, 0.66) 100%
+      );
+      backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
+      -webkit-backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.22),
+        0 8px 20px rgba(0, 0, 0, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.38);
       overflow-y: auto;
       overscroll-behavior: contain;
-      transform: translateX(104%);
-      transition: transform 0.46s cubic-bezier(0.32, 0.72, 0, 1);
+      opacity: 0;
+      transform: translateX(calc(100% + 28px)) scale(0.97);
+      transform-origin: right center;
+      transition:
+        transform 0.52s cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 0.3s ease;
     }
 
-    .settings-layer.open .settings-drawer { transform: translateX(0); }
+    .settings-layer.open .settings-drawer {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    @media (max-width: 600px) {
+      .settings-drawer {
+        top: 8px;
+        right: 8px;
+        bottom: 8px;
+        max-width: calc(100vw - 16px);
+        border-radius: 26px;
+        padding: calc(18px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .settings-drawer {
+        border-color: rgba(255, 255, 255, 0.14);
+        background: linear-gradient(
+          158deg,
+          rgba(64, 64, 70, 0.58) 0%,
+          rgba(40, 40, 44, 0.54) 50%,
+          rgba(30, 30, 34, 0.62) 100%
+        );
+        box-shadow:
+          0 28px 70px rgba(0, 0, 0, 0.55),
+          0 8px 22px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16),
+          inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+      }
+    }
 
     .settings-head {
       display: flex;
@@ -1177,7 +1206,6 @@
 
     @media (prefers-reduced-motion: reduce) {
       .settings-backdrop,
-      .settings-under,
       .settings-drawer { transition: none !important; }
       .settings-layer.open .settings-anim { animation: none !important; }
     }
@@ -1190,9 +1218,7 @@
     <section id="login-view">
       <div class="login-card">
         <div class="brand-badge" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8.5 11.5a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm7 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zM12 3C6.48 3 2 6.92 2 11.75c0 2.66 1.38 5.04 3.55 6.64-.15 1.15-.66 2.38-1.38 3.22-.18.21-.03.54.25.5 1.66-.24 3.43-.88 4.67-1.66.93.24 1.91.37 2.91.37 5.52 0 10-3.92 10-8.75S17.52 3 12 3z"/>
-          </svg>
+          <img src="assets/logo-160.webp" width="72" height="72" alt="" decoding="async" />
         </div>
         <h1 class="login-title">轻聊空间</h1>
         <p class="login-sub">消息云端加密留存 7 天 · 到期自动销毁</p>
@@ -1265,7 +1291,6 @@
   <!-- 右侧设置抽屉（覆盖在聊天页之上的上层页面） -->
   <div class="settings-layer" id="settings-layer" aria-hidden="true">
     <div class="settings-backdrop" id="settings-backdrop"></div>
-    <div class="settings-under" aria-hidden="true"></div>
     <aside class="settings-drawer" id="settings-drawer" role="dialog" aria-modal="true" aria-label="设置">
       <header class="settings-head">
         <span class="settings-title">设置</span>
@@ -1316,14 +1341,11 @@
     </aside>
   </div>
 
-  <!-- 长按消息操作面板 -->
-  <div class="action-sheet-mask" id="action-mask" aria-hidden="true">
-    <div class="action-sheet" role="dialog" aria-modal="true" aria-label="消息操作">
-      <p class="action-sheet-preview" id="action-preview"></p>
-      <div class="action-sheet-group">
-        <button class="action-sheet-btn primary" id="action-copy" type="button">复制消息</button>
-        <button class="action-sheet-btn" id="action-cancel" type="button">取消</button>
-      </div>
+  <!-- 长按消息：贴在手边的悬浮小窗（iPhone 风格，仅「复制」） -->
+  <div class="copy-layer" id="copy-layer" aria-hidden="true">
+    <div class="copy-pop" id="copy-pop" role="menu" aria-label="消息操作" data-placement="top">
+      <button class="copy-pop-btn" id="action-copy" type="button" role="menuitem">复制</button>
+      <span class="copy-pop-arrow" id="copy-arrow" aria-hidden="true"></span>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1346,28 +1368,143 @@
       browser: 'assets/avatars/compass.png'
     };
 
-    // 通过 UA + platform + userAgentData 识别设备，决定昵称后缀与头像
-    function detectDeviceInfo() {
+    // Android 机型代号 → 营销名称（类似微博客户端「尾巴」；未收录的型号直接显示 UA 里的型号）
+    // 键统一用大写；覆盖国内常见的小米/红米、三星、一加、OPPO、vivo、华为、荣耀等
+    const ANDROID_MODEL_ALIASES = {
+      // 小米 / Redmi
+      '23116PN5BC': '小米 14 Pro',
+      '23127PN0CC': '小米 14',
+      '24031PN0DC': '小米 14 Ultra',
+      '24129PN74C': '小米 15',
+      '2410DPN6CC': '小米 15 Pro',
+      '2304FPN6DC': '小米 13 Ultra',
+      '2211133C': '小米 13',
+      '2210132C': '小米 13 Pro',
+      '22081212C': '红米 K50 至尊版',
+      '2201123C': '小米 12',
+      '2201122C': '小米 12 Pro',
+      '2112123AC': '小米 12X',
+      '2106118C': '小米 MIX 4',
+      '22061218C': '小米 MIX Fold 2',
+      '2308CPXD0C': '小米 MIX Fold 3',
+      '23013RK75C': '红米 K60',
+      '22127RK46C': '红米 K60 Pro',
+      '23117RK66C': '红米 K70 Pro',
+      '2311DRK48C': '红米 K70',
+      '23049RAD8C': '红米 Note 12 Turbo',
+      // 三星 Galaxy
+      'SM-S9180': '三星 Galaxy S23 Ultra',
+      'SM-S9160': '三星 Galaxy S23+',
+      'SM-S9110': '三星 Galaxy S23',
+      'SM-S9280': '三星 Galaxy S24 Ultra',
+      'SM-S9260': '三星 Galaxy S24+',
+      'SM-S9210': '三星 Galaxy S24',
+      'SM-S9380': '三星 Galaxy S25 Ultra',
+      'SM-S9360': '三星 Galaxy S25+',
+      'SM-S9310': '三星 Galaxy S25',
+      'SM-S9080': '三星 Galaxy S22 Ultra',
+      'SM-S9060': '三星 Galaxy S22+',
+      'SM-S9010': '三星 Galaxy S22',
+      'SM-G9980': '三星 Galaxy S21 Ultra',
+      'SM-G9960': '三星 Galaxy S21+',
+      'SM-G9910': '三星 Galaxy S21',
+      'SM-N9860': '三星 Galaxy Note 20 Ultra',
+      'SM-F9460': '三星 Galaxy Z Fold5',
+      'SM-F9560': '三星 Galaxy Z Fold6',
+      'SM-F7310': '三星 Galaxy Z Flip5',
+      'SM-F7410': '三星 Galaxy Z Flip6',
+      'SM-A5460': '三星 Galaxy A54',
+      'SM-A5560': '三星 Galaxy A55',
+      // 一加 / OPPO
+      'PHB110': '一加 11',
+      'PJD110': '一加 12',
+      'PJZ110': '一加 13',
+      'PHK110': '一加 Ace 2',
+      'PJA110': '一加 Ace 2 Pro',
+      'PJE110': '一加 Ace 3',
+      'PGP110': '一加 Ace Pro',
+      'NE2210': '一加 10 Pro',
+      'LE2120': '一加 9 Pro',
+      'LE2110': '一加 9',
+      'PGEM10': 'OPPO Find X6 Pro',
+      'PHZ110': 'OPPO Find X7',
+      'PHY110': 'OPPO Find X7 Ultra',
+      'PKB110': 'OPPO Find X8',
+      // vivo / iQOO
+      'V2309A': 'vivo X100',
+      'V2324A': 'vivo X100 Pro',
+      'V2307A': 'iQOO 12',
+      'V2329A': 'iQOO 12 Pro',
+      // 华为 / 荣耀
+      'ALN-AL00': '华为 Mate 60 Pro',
+      'ALN-AL10': '华为 Mate 60 Pro+',
+      'BRA-AL00': '华为 Mate 60',
+      'MNA-AL00': '华为 P60',
+      'BVL-AN00': '荣耀 Magic6',
+      'PGT-AN00': '荣耀 Magic5',
+      'PGT-AN10': '荣耀 Magic5 Pro',
+      'VER-AN10': '荣耀 Magic V2'
+    };
+
+    function formatPhoneModel(rawModel) {
+      const model = String(rawModel || '').trim().replace(/\s+/g, ' ');
+      if (!model) return '';
+      const alias = ANDROID_MODEL_ALIASES[model.toUpperCase()];
+      if (alias) return alias;
+      // Pixel 等 UA 里本身就是营销名
+      if (/^Pixel\b/i.test(model)) return `Google ${model.replace(/^Google\s+/i, '')}`;
+      return model;
+    }
+
+    // 从 UA 的 "(Linux; Android 14; 23116PN5BC Build/...)" 中取出型号
+    function parseAndroidModelFromUA(ua) {
+      const m = /Android[^;)]*;\s*(?:[a-z]{2}[-_][a-z]{2};\s*)?([^;)]+?)(?:\s+Build\/|\))/i.exec(ua || '');
+      if (!m) return '';
+      let model = m[1].trim();
+      // 精简 UA 常见占位符（Android 10+ 的 "K"、WebView 的 "wv" 等）视为无型号
+      if (!model || /^(?:wv|K|Mobile|Tablet|Linux|U|zh-cn)$/i.test(model)) return '';
+      model = model.replace(/\s+Build\/.*$/i, '').trim();
+      return model;
+    }
+
+    // 通过 userAgentData（优先，需 HTTPS）或 UA + platform 识别设备，决定昵称后缀与头像
+    // 返回 Promise，因为 getHighEntropyValues 是异步接口
+    async function detectDeviceInfo() {
       const ua = navigator.userAgent || '';
       const uaData = navigator.userAgentData || null;
-      const platform = (uaData && uaData.platform) || navigator.platform || '';
+      let high = null;
+      if (uaData && typeof uaData.getHighEntropyValues === 'function') {
+        try {
+          high = await Promise.race([
+            uaData.getHighEntropyValues(['model', 'platform', 'platformVersion']),
+            new Promise((resolve) => setTimeout(() => resolve(null), 600))
+          ]);
+        } catch (_) {
+          high = null;
+        }
+      }
+      const platform = (high && high.platform) || (uaData && uaData.platform) || navigator.platform || '';
       // iPadOS 13+ 的 Safari 默认伪装成桌面 Mac，靠触控点数区分
       const isIPad = /iPad/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
       const isIPhone = /iPhone|iPod/i.test(ua);
-      const isAndroid = /Android/i.test(ua);
+      const isAndroid = /Android|HarmonyOS/i.test(ua);
       const isWindows = /Windows/i.test(ua) || /^Win/i.test(platform);
       const isMac = /Macintosh|Mac OS X/i.test(ua) || /^Mac/i.test(platform);
 
-      if (isIPhone) return { type: 'iphone', suffix: '的 iPhone' };
-      if (isIPad) return { type: 'ipad', suffix: '的 iPad' };
-      if (isAndroid) return { type: 'android', suffix: '的 Android' };
-      if (isMac) return { type: 'macbook', suffix: '的 MacBook' };
-      if (isWindows) return { type: 'pc', suffix: '的 PC' };
-      if (/Linux|CrOS/i.test(ua)) return { type: 'pc', suffix: '的 PC' };
+      if (isIPhone) return { type: 'iphone', model: '', suffix: '的 iPhone' };
+      if (isIPad) return { type: 'ipad', model: '', suffix: '的 iPad' };
+      if (isAndroid) {
+        const rawModel = (high && high.model) || parseAndroidModelFromUA(ua);
+        const modelName = formatPhoneModel(rawModel);
+        return { type: 'android', model: rawModel || '', suffix: modelName ? `的 ${modelName}` : '的 Android' };
+      }
+      if (isMac) return { type: 'macbook', model: '', suffix: '的 MacBook' };
+      if (isWindows) return { type: 'pc', model: '', suffix: '的 PC' };
+      if (/Linux|CrOS/i.test(ua)) return { type: 'pc', model: '', suffix: '的 PC' };
 
       // 设备类型识别不出时，用浏览器名区分不同客户端
       const browser = detectBrowserName(ua, uaData);
-      return { type: 'browser', suffix: browser ? `的 ${browser}浏览器` : '的浏览器' };
+      return { type: 'browser', model: '', suffix: browser ? `的 ${browser}浏览器` : '的浏览器' };
     }
 
     function detectBrowserName(ua, uaData) {
@@ -1386,7 +1523,7 @@
       const n = String(name || '');
       if (/iPhone|iPod/i.test(n)) return 'iphone';
       if (/iPad/i.test(n)) return 'ipad';
-      if (/Android/i.test(n)) return 'android';
+      if (/Android|HarmonyOS|手机|小米|红米|Redmi|OPPO|vivo|iQOO|华为|荣耀|三星|Galaxy|Pixel|一加|OnePlus|realme|魅族|摩托罗拉|努比亚|中兴|索尼|Sony/i.test(n)) return 'android';
       if (/MacBook/i.test(n)) return 'macbook';
       if (/\bPC\b/.test(n)) return 'pc';
       return 'browser';
@@ -1669,14 +1806,15 @@
       }
     }
 
-    // ---------------- 长按消息 → 复制面板 / 轻提示 ----------------
-    const actionMask = document.getElementById('action-mask');
-    const actionPreview = document.getElementById('action-preview');
+    // ---------------- 长按消息 → 贴手边的 iPhone 风格小浮窗 / 轻提示 ----------------
+    const copyLayer = document.getElementById('copy-layer');
+    const copyPop = document.getElementById('copy-pop');
+    const copyArrow = document.getElementById('copy-arrow');
     const actionCopy = document.getElementById('action-copy');
-    const actionCancel = document.getElementById('action-cancel');
     const toastEl = document.getElementById('toast');
     const LONG_PRESS_MS = 480;
-    let actionSheetText = '';
+    let copyPopText = '';
+    let copyPopAnchor = null;
     let toastTimer = null;
 
     function showToast(message) {
@@ -1686,17 +1824,58 @@
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
     }
 
-    function openActionSheet(text) {
-      actionSheetText = String(text || '');
-      actionPreview.textContent = actionSheetText;
-      actionMask.classList.add('open');
-      actionMask.setAttribute('aria-hidden', 'false');
+    // 根据长按的消息气泡位置，把「复制」小胶囊贴在气泡上方（放不下就放到下方），箭头指向气泡中心
+    function positionCopyPop(anchorEl) {
+      const rect = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : null;
+      const popW = copyPop.offsetWidth || 76;
+      const popH = copyPop.offsetHeight || 44;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 10;
+      const arrowGap = 9;
+      const cx = rect ? rect.left + rect.width / 2 : vw / 2;
+      let placement = 'top';
+      let top = rect ? rect.top - popH - arrowGap : (vh - popH) / 2;
+      if (rect && top < margin + 6) {
+        const below = rect.bottom + arrowGap;
+        if (below + popH <= vh - margin) {
+          placement = 'bottom';
+          top = below;
+        } else {
+          top = Math.max(margin + 6, rect.top - popH - arrowGap);
+        }
+      }
+      const left = Math.max(margin, Math.min(vw - popW - margin, cx - popW / 2));
+      let arrowX = Math.max(16, Math.min(popW - 16, cx - left));
+      copyPop.dataset.placement = placement;
+      copyPop.style.left = `${Math.round(left)}px`;
+      copyPop.style.top = `${Math.round(top)}px`;
+      copyArrow.style.left = `${Math.round(arrowX - 6)}px`;
+      copyPop.style.setProperty('--origin-x', `${Math.round(arrowX)}px`);
+      copyPop.style.setProperty('--origin-y', placement === 'top' ? '100%' : '0%');
+    }
+
+    function openActionSheet(text, anchorEl) {
+      copyPopText = String(text || '');
+      copyPopAnchor = anchorEl || null;
+      copyLayer.classList.remove('open');
+      copyLayer.setAttribute('aria-hidden', 'false');
+      // 先完成定位，再触发弹出动画，避免从左上角飞入
+      positionCopyPop(copyPopAnchor);
+      void copyPop.offsetWidth;
+      copyLayer.classList.add('open');
     }
 
     function closeActionSheet() {
-      actionMask.classList.remove('open');
-      actionMask.setAttribute('aria-hidden', 'true');
+      if (!copyLayer.classList.contains('open')) return;
+      copyLayer.classList.remove('open');
+      copyLayer.setAttribute('aria-hidden', 'true');
+      copyPopAnchor = null;
     }
+
+    window.addEventListener('resize', () => {
+      if (copyLayer.classList.contains('open') && copyPopAnchor) positionCopyPop(copyPopAnchor);
+    });
 
     async function copyText(text) {
       try {
@@ -1722,13 +1901,13 @@
     }
 
     actionCopy.addEventListener('click', async () => {
-      const ok = await copyText(actionSheetText);
+      const ok = await copyText(copyPopText);
       closeActionSheet();
-      showToast(ok ? '已复制消息' : '复制失败，请手动长按选择文本');
+      showToast(ok ? '已复制' : '复制失败，请手动长按选择文本');
     });
-    actionCancel.addEventListener('click', closeActionSheet);
-    actionMask.addEventListener('click', (e) => {
-      if (e.target === actionMask) closeActionSheet();
+    // 点击浮窗外部任意位置收起（全屏透明捕获层，不做模糊遮罩）
+    copyLayer.addEventListener('click', (e) => {
+      if (e.target === copyLayer) closeActionSheet();
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -1765,7 +1944,7 @@
           if (navigator.vibrate) {
             try { navigator.vibrate(8); } catch (_) {}
           }
-          openActionSheet(text);
+          openActionSheet(text, bubble);
         }, LONG_PRESS_MS);
       });
 
@@ -1782,7 +1961,7 @@
         e.preventDefault();
         if (!triggered) {
           cancel();
-          openActionSheet(text);
+          openActionSheet(text, bubble);
         }
       });
 
@@ -1794,6 +1973,8 @@
         }
       }, true);
     }
+
+    msgBox.addEventListener('scroll', () => closeActionSheet(), { passive: true });
 
     // 渲染单条消息（自动合并 5 分钟内的时间戳 + 去重）
     function appendMessage(msg) {
@@ -1925,10 +2106,10 @@
     // 核心视图切换：进入我的空间（昵称即空间标识，按设备生成独立客户端名）
     // loginPassword 为字符串表示本次是显式登录，会加密记住 7 天；undefined 表示自动恢复
     async function enterChat(room, loginPassword) {
-      const device = detectDeviceInfo();
+      const device = await detectDeviceInfo();
       currentRoom = room;
       currentAvatarType = device.type;
-      currentUser = `${room}${device.suffix}`; // 例如：bobo的 iPhone / bobo的 PC
+      currentUser = `${room}${device.suffix}`; // 例如：bobo的 iPhone / bobo的小米 14 Pro / bobo的 MacBook
       currentAvatarColor = pickAvatarColor(currentUser);
       renderedIds.clear();
       lastRenderTimestamp = 0;
