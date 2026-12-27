@@ -14,6 +14,16 @@
   <link rel="manifest" href="/site.webmanifest" />
   <meta name="theme-color" content="#F3BE4F" />
   <meta name="apple-mobile-web-app-title" content="轻聊空间" />
+  <script>
+    // 首屏防闪烁：在样式解析前按本机保存的外观模式（自动 / 日光 / 夜晚）设置 data-theme
+    (function () {
+      var mode = 'auto';
+      try { mode = localStorage.getItem('wx_hig_theme') || 'auto'; } catch (_) {}
+      if (mode !== 'light' && mode !== 'dark') mode = 'auto';
+      var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
   <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
   <!-- 极速引入 Ably 浏览器端 SDK（自带边缘加速与断线自动补发） -->
   <script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
@@ -26,7 +36,7 @@
       --accent: #E9A63A;
       --accent-hover: #DE9526;
       --accent-ink: #3F270D;
-      --accent-ring: rgba(233, 166, 58, 0.28);
+      --accent-ring: rgba(233, 166, 58, 0.22);
       --accent-soft: rgba(233, 166, 58, 0.16);
       --accent-text: #B07212;
       --wx-bubble-self: #95EC69;
@@ -44,26 +54,25 @@
       --radius-bubble: 14px;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --accent: #E9A63A;
-        --accent-hover: #F0B14E;
-        --accent-ink: #33200A;
-        --accent-ring: rgba(233, 166, 58, 0.32);
-        --accent-soft: rgba(233, 166, 58, 0.18);
-        --accent-text: #F2C069;
-        --wx-bubble-self: #28B561;
-        --wx-bubble-other: rgba(44, 44, 46, 0.85);
-        --bg-canvas: #111111;
-        --glass-surface: rgba(28, 28, 30, 0.75);
-        --glass-card: rgba(36, 36, 38, 0.78);
-        --glass-border: rgba(255, 255, 255, 0.12);
-        --hairline: rgba(255, 255, 255, 0.08);
-        --text-primary: #F2F2F7;
-        --text-secondary: #98989D;
-        --text-muted: #636366;
-        --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.45);
-      }
+    /* 夜晚模式：由 <html data-theme="dark"> 驱动（自动模式由 JS 跟随系统偏好） */
+    :root[data-theme="dark"] {
+      --accent: #E9A63A;
+      --accent-hover: #F0B14E;
+      --accent-ink: #33200A;
+      --accent-ring: rgba(233, 166, 58, 0.26);
+      --accent-soft: rgba(233, 166, 58, 0.18);
+      --accent-text: #F2C069;
+      --wx-bubble-self: #28B561;
+      --wx-bubble-other: rgba(44, 44, 46, 0.85);
+      --bg-canvas: #111111;
+      --glass-surface: rgba(28, 28, 30, 0.75);
+      --glass-card: rgba(36, 36, 38, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --hairline: rgba(255, 255, 255, 0.08);
+      --text-primary: #F2F2F7;
+      --text-secondary: #98989D;
+      --text-muted: #636366;
+      --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.45);
     }
 
     * {
@@ -204,8 +213,8 @@
 
     .hig-input:focus {
       background: var(--wx-bubble-other);
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-ring);
+      border-color: rgba(233, 166, 58, 0.72);
+      box-shadow: 0 0 0 1.5px var(--accent-ring);
     }
 
     .btn-primary {
@@ -443,15 +452,13 @@
 
     .bubble-link:active { opacity: 0.6; }
 
-    @media (prefers-color-scheme: dark) {
-      .msg-row.other .bubble-link {
-        color: #7BA7FF;
-        text-decoration-color: rgba(123, 167, 255, 0.4);
-      }
-      .msg-row.self .bubble-link {
-        color: #0B4B7A;
-        text-decoration-color: rgba(11, 75, 122, 0.4);
-      }
+    :root[data-theme="dark"] .msg-row.other .bubble-link {
+      color: #7BA7FF;
+      text-decoration-color: rgba(123, 167, 255, 0.4);
+    }
+    :root[data-theme="dark"] .msg-row.self .bubble-link {
+      color: #0B4B7A;
+      text-decoration-color: rgba(11, 75, 122, 0.4);
     }
 
     .msg-row.other .bubble {
@@ -469,10 +476,8 @@
       color: #111111;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .msg-row.self .bubble {
-        color: #FFFFFF;
-      }
+    :root[data-theme="dark"] .msg-row.self .bubble {
+      color: #FFFFFF;
     }
 
     /* 底部玻璃输入栏 (仿微信底部栏) */
@@ -500,12 +505,12 @@
       padding: 8px 14px;
       display: flex;
       align-items: center;
-      transition: border-color 0.15s;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .input-wrap:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-ring);
+      border-color: rgba(233, 166, 58, 0.72);
+      box-shadow: 0 0 0 1.5px var(--accent-ring), 0 4px 14px rgba(233, 166, 58, 0.08);
     }
 
     #msg-input {
@@ -976,19 +981,17 @@
       transform: scale(0.94);
     }
 
-    @media (prefers-color-scheme: dark) {
-      .copy-pop {
-        background: rgba(44, 44, 46, 0.8);
-        border-color: rgba(255, 255, 255, 0.14);
-        box-shadow:
-          0 12px 32px rgba(0, 0, 0, 0.5),
-          0 2px 8px rgba(0, 0, 0, 0.35),
-          inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
-      }
-      .copy-pop-arrow { background: rgba(48, 48, 50, 0.94); }
-      .copy-pop-btn { color: #F5F5F7; }
-      .copy-pop-btn:active { background: rgba(255, 255, 255, 0.12); }
+    :root[data-theme="dark"] .copy-pop {
+      background: rgba(44, 44, 46, 0.8);
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.5),
+        0 2px 8px rgba(0, 0, 0, 0.35),
+        inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
     }
+    :root[data-theme="dark"] .copy-pop-arrow { background: rgba(48, 48, 50, 0.94); }
+    :root[data-theme="dark"] .copy-pop-btn { color: #F5F5F7; }
+    :root[data-theme="dark"] .copy-pop-btn:active { background: rgba(255, 255, 255, 0.12); }
 
     .toast {
       position: fixed;
@@ -1117,21 +1120,19 @@
       }
     }
 
-    @media (prefers-color-scheme: dark) {
-      .settings-drawer {
-        border-color: rgba(255, 255, 255, 0.14);
-        background: linear-gradient(
-          158deg,
-          rgba(64, 64, 70, 0.58) 0%,
-          rgba(40, 40, 44, 0.54) 50%,
-          rgba(30, 30, 34, 0.62) 100%
-        );
-        box-shadow:
-          0 28px 70px rgba(0, 0, 0, 0.55),
-          0 8px 22px rgba(0, 0, 0, 0.35),
-          inset 0 1px 0 rgba(255, 255, 255, 0.16),
-          inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-      }
+    :root[data-theme="dark"] .settings-drawer {
+      border-color: rgba(255, 255, 255, 0.14);
+      background: linear-gradient(
+        158deg,
+        rgba(64, 64, 70, 0.58) 0%,
+        rgba(40, 40, 44, 0.54) 50%,
+        rgba(30, 30, 34, 0.62) 100%
+      );
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.55),
+        0 8px 22px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
     }
 
     .settings-head {
@@ -1252,6 +1253,7 @@
 
     .settings-actions {
       margin-top: 18px;
+      margin-bottom: 18px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -1304,9 +1306,101 @@
     .settings-item.danger > svg { color: #FA5151; }
     .settings-item.danger .settings-item-sub { color: rgba(250, 81, 81, 0.72); }
 
+    /* ================= 外观模式：自动 / 日光 / 夜晚 分段选择器 ================= */
+    .settings-theme {
+      margin-top: auto;
+      padding: 11px 11px 12px;
+      border-radius: 16px;
+      background: rgba(120, 120, 128, 0.08);
+      border: 0.5px solid var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .settings-theme-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 3px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .settings-theme-title svg {
+      width: 13px;
+      height: 13px;
+      color: var(--text-secondary);
+    }
+
+    .theme-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 13px;
+      background: rgba(120, 120, 128, 0.12);
+      border: 0.5px solid var(--hairline);
+    }
+
+    .theme-opt {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      background: transparent;
+      min-width: 0;
+      padding: 8px 2px 7px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+    }
+
+    .theme-opt svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      transition: color 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .theme-opt:hover { color: var(--text-primary); }
+    .theme-opt:active { transform: scale(0.95); }
+
+    .theme-opt[aria-pressed="true"] {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.10),
+        0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    }
+
+    .theme-opt[aria-pressed="true"] svg {
+      color: var(--accent-text);
+      transform: scale(1.06);
+    }
+
+    :root[data-theme="dark"] .theme-opt[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 1px 3px rgba(0, 0, 0, 0.35),
+        inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .theme-opt, .theme-opt svg { transition: none !important; }
+    }
+
     .settings-foot {
-      margin: auto 0 0;
-      padding-top: 20px;
+      margin: 14px 0 0;
       text-align: center;
       font-size: 11px;
       line-height: 1.6;
@@ -1469,7 +1563,39 @@
         </button>
       </nav>
 
-      <p class="settings-foot settings-anim" style="--i: 4">登录信息仅保存在本机并加密 · 有效期 7 天<br />消息云端加密留存 7 天，到期自动销毁</p>
+      <section class="settings-theme settings-anim" style="--i: 4" aria-label="外观模式">
+        <div class="settings-theme-title">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.7" />
+            <path d="M12 3.6a8.4 8.4 0 0 0 0 16.8z" fill="currentColor" />
+          </svg>
+          <span>外观模式</span>
+        </div>
+        <div class="theme-seg" id="theme-seg" role="group" aria-label="外观模式">
+          <button class="theme-opt" type="button" data-theme-mode="auto" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.7" />
+              <path d="M12 3.6a8.4 8.4 0 0 0 0 16.8z" fill="currentColor" />
+            </svg>
+            <span>自动</span>
+          </button>
+          <button class="theme-opt" type="button" data-theme-mode="light" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.1" stroke="currentColor" stroke-width="1.7" />
+              <path d="M12 2.7v2.2M12 19.1v2.2M2.7 12h2.2M19.1 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            <span>日光</span>
+          </button>
+          <button class="theme-opt" type="button" data-theme-mode="dark" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20.4 14.3A8.6 8.6 0 0 1 9.7 3.6 8.6 8.6 0 1 0 20.4 14.3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            </svg>
+            <span>夜晚</span>
+          </button>
+        </div>
+      </section>
+
+      <p class="settings-foot settings-anim" style="--i: 5">登录信息仅保存在本机并加密 · 有效期 7 天<br />消息云端加密留存 7 天，到期自动销毁</p>
     </aside>
   </div>
 
@@ -2344,6 +2470,55 @@
     const settingsSwitchBtn = document.getElementById('settings-switch');
     const settingsLogoutBtn = document.getElementById('settings-logout');
 
+    // ---------------- 外观模式（自动 / 日光 / 夜晚），默认自动跟随系统 ----------------
+    const THEME_KEY = 'wx_hig_theme';
+    const themeOptions = Array.from(document.querySelectorAll('.theme-opt[data-theme-mode]'));
+    const darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+    let themeMode = 'auto';
+
+    function readThemeMode() {
+      try {
+        const v = localStorage.getItem(THEME_KEY);
+        if (v === 'light' || v === 'dark' || v === 'auto') return v;
+      } catch (_) {}
+      return 'auto';
+    }
+
+    function resolveDark(mode) {
+      if (mode === 'dark') return true;
+      if (mode === 'light') return false;
+      return Boolean(darkScheme && darkScheme.matches);
+    }
+
+    function applyTheme(mode) {
+      themeMode = mode;
+      const isDark = resolveDark(mode);
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      if (metaThemeColor) metaThemeColor.setAttribute('content', isDark ? '#1C1C1E' : '#F3BE4F');
+      themeOptions.forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.themeMode === mode));
+      });
+    }
+
+    function setThemeMode(mode) {
+      if (mode !== 'light' && mode !== 'dark' && mode !== 'auto') mode = 'auto';
+      try { localStorage.setItem(THEME_KEY, mode); } catch (_) {}
+      applyTheme(mode);
+    }
+
+    themeOptions.forEach((btn) => {
+      btn.addEventListener('click', () => setThemeMode(btn.dataset.themeMode));
+    });
+
+    if (darkScheme) {
+      const onSchemeChange = () => { if (themeMode === 'auto') applyTheme('auto'); };
+      if (darkScheme.addEventListener) darkScheme.addEventListener('change', onSchemeChange);
+      else if (darkScheme.addListener) darkScheme.addListener(onSchemeChange);
+    }
+
+    applyTheme(readThemeMode());
+
     function updateSettingsProfile() {
       const nextAvatar = createAvatar('settings-avatar', currentUser, currentAvatarType, currentAvatarColor);
       nextAvatar.id = 'settings-avatar';
@@ -2668,6 +2843,9 @@
     document.addEventListener('pointerdown', (e) => {
       if (!emojiPanel.classList.contains('open')) return;
       if (emojiPanel.contains(e.target) || emojiBtn.contains(e.target) || e.target === msgInput) return;
+      // 点到发送按钮时不要先收起面板：面板收起会让按钮位移、导致 click 落空
+      // 保留面板让发送按钮正常收到点击并直接把表情发出去（与微信一致）
+      if (e.target === sendBtn || sendBtn.contains(e.target)) return;
       setEmojiPanel(false);
     });
 
