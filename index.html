@@ -2590,30 +2590,25 @@
     .settings-item.danger > svg { color: #FA5151; }
     .settings-item.danger .settings-item-sub { color: rgba(250, 81, 81, 0.72); }
 
-    /* 注销本空间：独立红色文字入口（不与常规按钮并列，防误触且节省空间） */
+    /* 注销本空间：直接内联在底部说明的「销毁」二字上，仅以红色区分，防误触且不额外占位 */
     .settings-purge-link {
       appearance: none;
       -webkit-appearance: none;
-      display: block;
-      margin: 12px auto 2px;
-      padding: 10px 18px;
+      display: inline;
+      margin: 0;
+      padding: 0;
       border: 0;
-      border-radius: 12px;
       background: transparent;
-      font-family: inherit;
-      font-size: 13px;
+      font: inherit;
       font-weight: 500;
-      letter-spacing: 0.01em;
       color: #FA5151;
       cursor: pointer;
-      text-align: center;
-      flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
-      transition: background 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+      transition: opacity 0.15s ease;
     }
-    .settings-purge-link:hover { background: rgba(250, 81, 81, 0.08); }
-    .settings-purge-link:active { transform: scale(0.97); opacity: 0.72; }
-    .settings-purge-link:focus-visible { outline: 2px solid rgba(250, 81, 81, 0.6); outline-offset: 2px; }
+    .settings-purge-link:hover { opacity: 0.7; }
+    .settings-purge-link:active { opacity: 0.5; }
+    .settings-purge-link:focus-visible { outline: 2px solid rgba(250, 81, 81, 0.6); outline-offset: 2px; border-radius: 3px; }
     :root[data-theme="dark"] .settings-purge-link { color: #FF6B66; }
 
     /* ================= 外观模式：自动 / 日光 / 夜晚 分段选择器 ================= */
@@ -3404,9 +3399,7 @@
         </div>
       </section>
 
-      <button class="settings-purge-link settings-anim" id="settings-purge" type="button" style="--i: 6" aria-label="注销本空间，将清空本空间所有记录">注销本空间</button>
-
-      <p class="settings-foot settings-anim" style="--i: 7">登录信息仅保存在本机并加密 · 有效期 7 天<br />消息云端加密留存 7 天，到期自动销毁</p>
+      <p class="settings-foot settings-anim" style="--i: 6">登录信息仅保存在本机并加密 · 有效期 7 天<br />消息云端加密留存 7 天，到期自动<button class="settings-purge-link" id="settings-purge" type="button" aria-label="注销本空间，将清空本空间所有记录">销毁</button></p>
     </aside>
   </div>
 
