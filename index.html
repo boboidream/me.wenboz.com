@@ -1264,6 +1264,208 @@
       text-decoration-thickness: 0.5px;
       text-underline-offset: 2px;
     }
+
+    /* ================= 局域网传输占位（离开局域网 / 文件不可用时的优雅占位） ================= */
+    .p2p-file-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: 100%;
+    }
+    .p2p-file-wrap.is-lan .p2p-card { display: none; }
+    .p2p-file-wrap:not(.is-lan) .lan-file-card { display: none; }
+
+    .lan-card {
+      --lan-bg: rgba(255, 255, 255, 0.86);
+      --lan-border: rgba(15, 23, 42, 0.07);
+      --lan-ink: #1C1C1E;
+      --lan-sub: rgba(60, 60, 67, 0.62);
+      --lan-chip-bg: rgba(10, 132, 255, 0.12);
+      --lan-chip-ink: #0A74E6;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 206px;
+      max-width: 252px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      background: var(--lan-bg);
+      border: 0.5px solid var(--lan-border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0.5px 0 rgba(255, 255, 255, 0.5);
+      color: var(--lan-ink);
+      text-align: left;
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+    }
+    .msg-row.self .lan-card {
+      --lan-bg: rgba(255, 255, 255, 0.34);
+      --lan-border: rgba(255, 255, 255, 0.46);
+      --lan-ink: #10240F;
+      --lan-sub: rgba(16, 36, 15, 0.64);
+      --lan-chip-bg: rgba(255, 255, 255, 0.46);
+      --lan-chip-ink: #14532D;
+      box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.42);
+    }
+    :root[data-theme="dark"] .msg-row.other .lan-card {
+      --lan-bg: rgba(255, 255, 255, 0.07);
+      --lan-border: rgba(255, 255, 255, 0.1);
+      --lan-ink: #F5F5F7;
+      --lan-sub: rgba(235, 235, 245, 0.62);
+      --lan-chip-bg: rgba(10, 132, 255, 0.22);
+      --lan-chip-ink: #8CC2FF;
+    }
+    :root[data-theme="dark"] .msg-row.self .lan-card {
+      --lan-bg: rgba(0, 0, 0, 0.16);
+      --lan-border: rgba(255, 255, 255, 0.14);
+      --lan-ink: #FFFFFF;
+      --lan-sub: rgba(255, 255, 255, 0.72);
+      --lan-chip-bg: rgba(255, 255, 255, 0.18);
+      --lan-chip-ink: #FFFFFF;
+    }
+
+    .lan-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--lan-chip-bg);
+      color: var(--lan-chip-ink);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .lan-chip svg { width: 10px; height: 10px; display: block; flex-shrink: 0; }
+
+    /* 图片占位：只显示图片数量与总体积 */
+    .lan-media-card {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+      min-width: 200px;
+      max-width: min(240px, 62vw);
+      overflow: hidden;
+      border-radius: 16px;
+    }
+    .msg-row.self .bubble-media .lan-media-card { border-top-right-radius: 5px; }
+    .msg-row.other .bubble-media .lan-media-card { border-top-left-radius: 5px; }
+    .lan-media-art {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 92px;
+      background:
+        radial-gradient(120% 120% at 12% 10%, rgba(10, 132, 255, 0.24), transparent 55%),
+        radial-gradient(110% 110% at 92% 96%, rgba(191, 90, 242, 0.2), transparent 58%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.7), rgba(235, 240, 250, 0.5));
+    }
+    .msg-row.self .lan-media-art {
+      background:
+        radial-gradient(120% 120% at 12% 10%, rgba(255, 255, 255, 0.34), transparent 56%),
+        radial-gradient(110% 110% at 92% 96%, rgba(255, 255, 255, 0.18), transparent 58%),
+        linear-gradient(150deg, rgba(16, 80, 34, 0.2), rgba(255, 255, 255, 0.08));
+    }
+    :root[data-theme="dark"] .lan-media-art {
+      background:
+        radial-gradient(120% 120% at 12% 10%, rgba(10, 132, 255, 0.3), transparent 55%),
+        radial-gradient(110% 110% at 92% 96%, rgba(191, 90, 242, 0.24), transparent 58%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+    }
+    :root[data-theme="dark"] .msg-row.self .lan-media-art {
+      background:
+        radial-gradient(120% 120% at 12% 10%, rgba(255, 255, 255, 0.18), transparent 55%),
+        radial-gradient(110% 110% at 92% 96%, rgba(255, 255, 255, 0.1), transparent 58%),
+        linear-gradient(150deg, rgba(0, 0, 0, 0.22), rgba(255, 255, 255, 0.04));
+    }
+    .lan-media-art .lan-chip { position: absolute; top: 9px; left: 9px; }
+    .lan-art-glyph {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.6);
+      color: #0A74E6;
+      box-shadow: 0 4px 12px rgba(10, 132, 255, 0.16), inset 0 0.5px 0 rgba(255, 255, 255, 0.7);
+    }
+    .msg-row.self .lan-art-glyph { background: rgba(255, 255, 255, 0.44); color: #14532D; }
+    .lan-art-glyph svg { width: 24px; height: 24px; display: block; }
+    :root[data-theme="dark"] .lan-art-glyph { background: rgba(255, 255, 255, 0.12); color: #8CC2FF; }
+    :root[data-theme="dark"] .msg-row.self .lan-art-glyph { background: rgba(255, 255, 255, 0.16); color: #FFFFFF; }
+    .lan-media-info {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px 10px;
+    }
+    .lan-media-title { font-size: 13px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+    .lan-media-size {
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--lan-sub);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 附件占位：内置文件格式 logo + 文件名 + 体积 */
+    .lan-file-card { min-width: 214px; max-width: 256px; gap: 11px; }
+    .lan-file-logo {
+      width: 44px;
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-radius: 12px;
+      color: #FFFFFF;
+      background: linear-gradient(155deg, var(--logo-1, #B0B4BE), var(--logo-2, #6E7480));
+      box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.5), 0 3px 8px rgba(0, 0, 0, 0.14);
+    }
+    .lan-file-logo svg { width: 18px; height: 18px; display: block; opacity: 0.96; }
+    .lan-file-logo b { font-size: 8px; font-weight: 800; letter-spacing: 0.05em; line-height: 1; }
+    .lan-file-logo.is-pdf { --logo-1: #FF7A70; --logo-2: #D92D20; }
+    .lan-file-logo.is-doc { --logo-1: #66B3FF; --logo-2: #0A66D8; }
+    .lan-file-logo.is-xls { --logo-1: #4BE07F; --logo-2: #14933F; }
+    .lan-file-logo.is-ppt { --logo-1: #FFBF5C; --logo-2: #E06A00; }
+    .lan-file-logo.is-zip { --logo-1: #FFC93C; --logo-2: #E08A00; }
+    .lan-file-logo.is-img { --logo-1: #64D2FF; --logo-2: #0A84FF; }
+    .lan-file-logo.is-video { --logo-1: #C77BFF; --logo-2: #7D3CD6; }
+    .lan-file-logo.is-audio { --logo-1: #FF7A96; --logo-2: #D82C56; }
+    .lan-file-logo.is-code { --logo-1: #9B98FF; --logo-2: #4B45D6; }
+    .lan-file-logo.is-txt { --logo-1: #B4BAC6; --logo-2: #6B7280; }
+    .lan-file-logo.is-app { --logo-1: #9A9AA0; --logo-2: #48484A; }
+    .lan-file-logo.is-generic { --logo-1: #B0B4BE; --logo-2: #6E7480; }
+    .lan-file-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+    .lan-file-name {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.32;
+      letter-spacing: -0.01em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-all;
+    }
+    .lan-file-sub { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .lan-file-size {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--lan-sub);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lan-file-sub .lan-chip { padding: 1px 6px; }
     @media (prefers-reduced-motion: reduce) {
       .image-placeholder.is-skeleton::before,
       .file-icon.is-skeleton::before { animation: none; display: none; }
@@ -1565,6 +1767,48 @@
       color: var(--text-secondary);
       background: rgba(120, 120, 128, 0.14);
       flex-shrink: 0;
+    }
+
+    /* 局域网在线标记：顶部胶囊内的数量徽标 + 成员列表标签 */
+    .online-lan-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(10, 132, 255, 0.12);
+      color: #0A74E6;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .online-lan-badge[hidden] { display: none; }
+    .online-lan-badge svg { width: 10px; height: 10px; display: block; }
+
+    .online-lan-tag {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(10, 132, 255, 0.1);
+      color: #0A74E6;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .online-lan-tag svg { width: 10px; height: 10px; display: block; }
+    .online-lan-tag + .online-me-tag { margin-left: 0; }
+
+    :root[data-theme="dark"] .online-lan-badge,
+    :root[data-theme="dark"] .online-lan-tag {
+      background: rgba(10, 132, 255, 0.22);
+      color: #8CC2FF;
     }
 
     .online-empty {
@@ -2527,6 +2771,85 @@
       .exit-layer,
       .exit-dialog { transition: none !important; }
     }
+    /* ================= 拖拽上传：图片与附件 ================= */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 115;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(20, 20, 22, 0.28);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      backdrop-filter: blur(14px) saturate(150%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, visibility 0s linear 0.18s;
+    }
+    .drop-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.18s ease, visibility 0s;
+    }
+    .drop-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: min(360px, 84vw);
+      padding: 34px 28px 30px;
+      border-radius: 28px;
+      border: 1.5px dashed rgba(10, 132, 255, 0.5);
+      background: var(--glass-card);
+      box-shadow: var(--shadow-soft), inset 0 0.5px 0 rgba(255, 255, 255, 0.5);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      color: var(--text-primary);
+      transform: translateY(8px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .drop-overlay.open .drop-card { transform: translateY(0) scale(1); }
+    :root[data-theme="dark"] .drop-card {
+      border-color: rgba(10, 132, 255, 0.55);
+      box-shadow: var(--shadow-soft), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+    }
+    .drop-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(150deg, #64B5FF, #0A84FF);
+      color: #FFFFFF;
+      box-shadow: 0 10px 22px rgba(10, 132, 255, 0.32), inset 0 0.5px 0 rgba(255, 255, 255, 0.55);
+      animation: dropBounce 1.4s ease-in-out infinite;
+    }
+    .drop-icon svg { width: 26px; height: 26px; display: block; }
+    @keyframes dropBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .drop-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .drop-desc {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .drop-overlay,
+      .drop-card,
+      .drop-icon { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2577,6 +2900,10 @@
             <button class="online-pill" id="online-pill" type="button" aria-haspopup="true" aria-expanded="false">
               <span class="online-dot"></span>
               <span><span id="online-count">0</span> 人在线</span>
+              <span class="online-lan-badge" id="online-lan-badge" hidden>
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.6 5.6a7.8 7.8 0 0 1 10.8 0M4.6 7.9a4.8 4.8 0 0 1 6.8 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><circle cx="8" cy="10.9" r="1.5" fill="currentColor" /></svg>
+                <span>局域网 <span id="online-lan-count">0</span></span>
+              </span>
             </button>
             <div class="online-popover" role="menu" aria-label="在线成员">
               <div class="online-panel">
@@ -2834,6 +3161,17 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- 拖拽上传：图片与附件 -->
+  <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+    <div class="drop-card" role="status" aria-live="polite">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V5m0 0L7.8 9.2M12 5l4.2 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M4.5 15.5v1.7A2.3 2.3 0 0 0 6.8 19.5h10.4a2.3 2.3 0 0 0 2.3-2.3v-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </div>
+      <div class="drop-title">松手即可发送</div>
+      <div class="drop-desc">支持拖入图片与附件 · 50MB 以上自动点对点传输 · 同一局域网优先直传</div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 【重要配置】请将下方替换为你 Ably 后台创建的「仅勾选 subscribe 权限」的只读 Key
@@ -3069,6 +3407,9 @@
     const onlinePill = document.getElementById('online-pill');
     const onlineCountEl = document.getElementById('online-count');
     const onlineListEl = document.getElementById('online-list');
+    const onlineLanBadge = document.getElementById('online-lan-badge');
+    const onlineLanCount = document.getElementById('online-lan-count');
+    const dropOverlay = document.getElementById('drop-overlay');
 
     let currentUser = '';
     let currentRoom = '';
@@ -3325,6 +3666,8 @@
       '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.6" stroke="currentColor" stroke-width="1.7"/><path d="M8.4 12.3l2.5 2.5 4.7-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const ICON_TRASH =
       '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9.5 7V5.4A1.4 1.4 0 0 1 10.9 4h2.2a1.4 1.4 0 0 1 1.4 1.4V7M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M10.2 10.8v5.4M13.8 10.8v5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const ICON_LAN =
+      '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.6 5.6a7.8 7.8 0 0 1 10.8 0M4.6 7.9a4.8 4.8 0 0 1 6.8 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="10.9" r="1.5" fill="currentColor"/></svg>';
 
     function showToast(message) {
       toastEl.textContent = message;
@@ -3605,6 +3948,10 @@
     async function downloadAttachments(list) {
       const items = Array.isArray(list) ? list.filter((a) => a && (a.downloadUrl || a.url)) : [];
       if (!items.length) return;
+      if (items.some((a) => p2pLanNetworkLeft(a))) {
+        showToast('局域网传输的内容需在同一局域网内查看');
+        return;
+      }
       const total = items.length;
       const allImages = items.every((a) => a.kind === 'image');
       const unit = allImages ? '张图片' : '个文件';
@@ -4462,6 +4809,21 @@
       }
     }
 
+    function setOnlineLanBadge(lanCount, totalCount) {
+      const lan = Math.max(0, Number(lanCount) || 0);
+      if (onlineLanBadge) {
+        onlineLanBadge.hidden = lan === 0;
+        if (onlineLanCount) onlineLanCount.textContent = String(lan);
+      }
+      if (onlinePill) {
+        const total = Number(totalCount) || 0;
+        onlinePill.setAttribute(
+          'aria-label',
+          `${total} 人在线${lan > 0 ? `，其中 ${lan} 位局域网在线` : ''}`
+        );
+      }
+    }
+
     function renderOnline(members) {
       const list = (members || []).map((m) => {
         const data = m.data || {};
@@ -4478,10 +4840,20 @@
       });
       list.sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.name.localeCompare(b.name, 'zh-CN'));
 
+      // 局域网在线标记：与本机处于同一网络出口指纹的其他在线成员
+      let lanCount = 0;
+      list.forEach((member) => {
+        member.lan = Boolean(
+          !member.isSelf && member.net && currentNetFingerprint && member.net === currentNetFingerprint
+        );
+        if (member.lan) lanCount += 1;
+      });
+
       onlineMembers = list;
       try { p2pOnPresence(); } catch (_) {}
 
       onlineCountEl.textContent = String(list.length);
+      setOnlineLanBadge(lanCount, list.length);
       onlineListEl.innerHTML = '';
 
       if (!list.length) {
@@ -4504,6 +4876,13 @@
         nameEl.textContent = member.name;
 
         item.append(avatar, nameEl);
+        if (member.lan) {
+          const lanTag = document.createElement('span');
+          lanTag.className = 'online-lan-tag';
+          lanTag.title = '与你在同一局域网';
+          lanTag.innerHTML = `${ICON_LAN}<span>局域网</span>`;
+          item.appendChild(lanTag);
+        }
         if (member.isSelf) {
           const tag = document.createElement('span');
           tag.className = 'online-me-tag';
@@ -4516,6 +4895,8 @@
 
     function setOnlineUnavailable() {
       onlineCountEl.textContent = '–';
+      if (onlineLanBadge) onlineLanBadge.hidden = true;
+      if (onlinePill) onlinePill.removeAttribute('aria-label');
       onlineListEl.innerHTML = '';
       const item = document.createElement('li');
       item.className = 'online-empty';
@@ -4541,6 +4922,9 @@
       clearPendingRows();
       onlineListEl.innerHTML = '';
       onlineCountEl.textContent = '0';
+      if (onlineLanBadge) onlineLanBadge.hidden = true;
+      if (onlinePill) onlinePill.removeAttribute('aria-label');
+      resetDropState();
 
       // 显式登录成功后，把 昵称 / 终端名 / 密码 加密存本机，7 天内打开自动进入
       if (typeof loginPassword === 'string') {
@@ -4580,7 +4964,10 @@
         const netRes = await fetch('/api/net', { cache: 'no-store' });
         if (netRes.ok) {
           const netData = await netRes.json();
-          if (currentRoom === room) currentNetFingerprint = typeof netData.net === 'string' ? netData.net : '';
+          if (currentRoom === room) {
+            currentNetFingerprint = typeof netData.net === 'string' ? netData.net : '';
+            p2pScheduleUI();
+          }
         }
       } catch (_) {}
       if (currentRoom !== room) return;
@@ -4796,6 +5183,9 @@
       loginView.classList.remove('hidden');
       onlineListEl.innerHTML = '';
       onlineCountEl.textContent = '0';
+      if (onlineLanBadge) onlineLanBadge.hidden = true;
+      if (onlinePill) onlinePill.removeAttribute('aria-label');
+      resetDropState();
       showFormError('');
       closeImageViewer();
       setEmojiPanel(false);
@@ -5288,6 +5678,29 @@
       return Boolean(att && att.mode === 'p2p' && typeof att.p2pId === 'string' && att.p2pId);
     }
 
+    function p2pIsLanAttachment(att) {
+      return Boolean(att && att.mode === 'p2p' && att.lan === true);
+    }
+
+    // 局域网传输的附件记录了发送时双方共同网络指纹 lanNet；当前网络指纹不同视为「离开局域网」
+    function p2pLanNetworkLeft(att) {
+      if (!p2pIsLanAttachment(att)) return false;
+      const net = typeof att.lanNet === 'string' ? att.lanNet : '';
+      if (!net || !currentNetFingerprint) return false;
+      return net !== currentNetFingerprint;
+    }
+
+    // 同局域网且发送方在线时，局域网附件仍可尝试重新拉取
+    function p2pCanRefetchLan(att, msg) {
+      if (!p2pIsLanAttachment(att)) return true;
+      if (!msg || !currentNetFingerprint) return false;
+      const sender = findOnlinePeer(msg.deviceId);
+      if (!sender) return false;
+      const net = typeof att.lanNet === 'string' ? att.lanNet : '';
+      if (net) return net === currentNetFingerprint;
+      return Boolean(sender.net) && sender.net === currentNetFingerprint;
+    }
+
     function getOtherOnlinePeers() {
       return onlineMembers.filter((m) => m && m.deviceId && m.deviceId !== MY_CLIENT_ID);
     }
@@ -5611,6 +6024,10 @@
     }
 
     function p2pDescribeAttachment(att, msg, isSelfMsg) {
+      // 局域网传输的内容一旦离开同一网络，统一显示「局域网传输」占位卡片
+      if (p2pLanNetworkLeft(att)) {
+        return { ready: false, percent: 0, status: 'lan', text: '局域网传输', lan: true };
+      }
       const outgoing = isSelfMsg ? p2pOutgoing.get(att.p2pId) : null;
       if (outgoing) {
         const s = p2pGetOutgoingState(outgoing);
@@ -5637,8 +6054,13 @@
           text: frac > 0 ? `已中断 ${pct}%，等待续传` : '等待对方发送'
         };
       }
+      const lanAtt = p2pIsLanAttachment(att);
       if (isSelfMsg) {
+        if (lanAtt) return { ready: false, percent: 0, status: 'lan', text: '局域网传输', lan: true };
         return { ready: false, percent: 0, status: 'missing', text: '源文件不可用，请重新发送' };
+      }
+      if (lanAtt && !p2pCanRefetchLan(att, msg)) {
+        return { ready: false, percent: 0, status: 'lan', text: '局域网传输', lan: true };
       }
       if (findOnlinePeer(msg.deviceId)) {
         return { ready: false, percent: 0, status: 'waiting', text: '等待对方发送' };
@@ -5655,6 +6077,8 @@
       atts.forEach((att) => {
         if (!att || !att.p2pId || p2pLocalFiles.has(att.p2pId)) return;
         if (p2pLoadingFiles.has(att.p2pId)) return; // 正在从本地存储恢复，先不打扰对方
+        if (p2pLanNetworkLeft(att)) return; // 已离开局域网，不再尝试拉取
+        if (p2pIsLanAttachment(att) && !p2pCanRefetchLan(att, msg)) return;
         const inc = p2pIncomingProgress.get(att.p2pId);
         if (inc && inc.active) return;
         const last = p2pWantAt.get(att.p2pId) || 0;
@@ -6853,7 +7277,136 @@
     }
 
     // ---------------- 消息渲染：P2P 附件卡片 / 图片占位自动加载 ----------------
+    const LAN_GLYPH_DOC =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 3.5h7l4 4v12a1.5 1.5 0 0 1-1.5 1.5H6.5A1.5 1.5 0 0 1 5 19.5v-14a1.5 1.5 0 0 1 1.5-2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.5 3.8V7.5h3.8" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+    const LAN_GLYPH_GRID =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M4 9.5h16M4 14.5h16M9.5 4.5v15M14.5 4.5v15" stroke="currentColor" stroke-width="1.5"/></svg>';
+    const LAN_GLYPH_ZIP =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 3.5h7l4 4v12a1.5 1.5 0 0 1-1.5 1.5H6.5A1.5 1.5 0 0 1 5 19.5v-14a1.5 1.5 0 0 1 1.5-2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M11 5.2v2.2M11 9.6v1.6M11 13.4v1.6M13.5 3.8V7.5h3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const LAN_GLYPH_IMAGE =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2" stroke="currentColor" stroke-width="1.7"/><circle cx="8.7" cy="10" r="1.5" fill="currentColor"/><path d="M5.6 16.6l4.2-3.8 2.8 2.5 2.2-1.9 3.6 3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const LAN_GLYPH_PLAY =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 8.6l5 3.4-5 3.4V8.6z" fill="currentColor"/></svg>';
+    const LAN_GLYPH_MUSIC =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 17.2V7.4l8-1.8v9.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.4" cy="17.4" r="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="15.4" cy="15.4" r="2.2" stroke="currentColor" stroke-width="1.7"/></svg>';
+    const LAN_GLYPH_CODE =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.8 8.2L4.6 12l4.2 3.8M15.2 8.2L19.4 12l-4.2 3.8M13.4 5.8l-2.8 12.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const LAN_GLYPH_BOX =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.8l7.2 3.6v9.2L12 20.2l-7.2-3.6V7.4L12 3.8z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4.8 7.4L12 11l7.2-3.6M12 11v9.2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+
+    function getLanFileLogoInfo(name, mime) {
+      const ext = (String(name || '').toLowerCase().match(/\.([a-z0-9]{1,10})$/) || [])[1] || '';
+      const m = String(mime || '').toLowerCase();
+      if (ext === 'pdf' || m === 'application/pdf') return { label: 'PDF', cls: 'is-pdf', glyph: LAN_GLYPH_DOC };
+      if (['doc', 'docx', 'rtf', 'odt', 'pages'].includes(ext) || m.includes('word') || m.includes('opendocument.text')) {
+        return { label: 'DOC', cls: 'is-doc', glyph: LAN_GLYPH_DOC };
+      }
+      if (['xls', 'xlsx', 'csv', 'ods', 'numbers'].includes(ext) || m.includes('sheet') || m.includes('excel')) {
+        return { label: ext === 'csv' ? 'CSV' : 'XLS', cls: 'is-xls', glyph: LAN_GLYPH_GRID };
+      }
+      if (['ppt', 'pptx', 'odp', 'key'].includes(ext) || m.includes('presentation') || m.includes('powerpoint')) {
+        return { label: 'PPT', cls: 'is-ppt', glyph: LAN_GLYPH_DOC };
+      }
+      if (['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'].includes(ext) || m.includes('zip') || m.includes('rar') || m.includes('compressed')) {
+        const label = ext === 'rar' ? 'RAR' : ext === '7z' ? '7Z' : 'ZIP';
+        return { label, cls: 'is-zip', glyph: LAN_GLYPH_ZIP };
+      }
+      if (m.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif', 'bmp', 'svg'].includes(ext)) {
+        return { label: ext ? ext.toUpperCase().slice(0, 4) : 'IMG', cls: 'is-img', glyph: LAN_GLYPH_IMAGE };
+      }
+      if (m.startsWith('video/') || ['mp4', 'mov', 'mkv', 'avi', 'webm', 'flv', 'm4v'].includes(ext)) {
+        return { label: ext ? ext.toUpperCase().slice(0, 4) : 'VIDEO', cls: 'is-video', glyph: LAN_GLYPH_PLAY };
+      }
+      if (m.startsWith('audio/') || ['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg', 'ape'].includes(ext)) {
+        return { label: ext ? ext.toUpperCase().slice(0, 4) : 'AUDIO', cls: 'is-audio', glyph: LAN_GLYPH_MUSIC };
+      }
+      if (['js', 'ts', 'jsx', 'tsx', 'html', 'css', 'json', 'py', 'java', 'go', 'rs', 'c', 'cpp', 'h', 'sh', 'yml', 'yaml', 'xml', 'sql'].includes(ext)) {
+        return { label: ext ? ext.toUpperCase().slice(0, 4) : 'CODE', cls: 'is-code', glyph: LAN_GLYPH_CODE };
+      }
+      if (['txt', 'md', 'log', 'ini', 'conf'].includes(ext) || m.startsWith('text/')) {
+        return { label: ext ? ext.toUpperCase().slice(0, 4) : 'TXT', cls: 'is-txt', glyph: LAN_GLYPH_DOC };
+      }
+      if (['apk', 'exe', 'msi', 'dmg', 'pkg', 'deb', 'rpm', 'iso'].includes(ext)) {
+        return { label: ext.toUpperCase().slice(0, 4), cls: 'is-app', glyph: LAN_GLYPH_BOX };
+      }
+      return { label: ext ? ext.toUpperCase().slice(0, 4) : 'FILE', cls: 'is-generic', glyph: LAN_GLYPH_DOC };
+    }
+
+    // 局域网图片占位：只展示传输图片数量与体积
+    function createLanImagePlaceholder(list) {
+      const atts = Array.isArray(list) ? list : [];
+      const count = Math.max(1, atts.length);
+      const totalSize = atts.reduce((sum, a) => sum + Math.max(0, Number(a && a.size) || 0), 0);
+      const card = document.createElement('div');
+      card.className = 'lan-card lan-media-card';
+      card.setAttribute('role', 'img');
+      card.setAttribute('aria-label', `局域网传输，${count} 张图片，${formatBytes(totalSize)}`);
+
+      const art = document.createElement('div');
+      art.className = 'lan-media-art';
+      const chip = document.createElement('span');
+      chip.className = 'lan-chip';
+      chip.innerHTML = `${ICON_LAN}<span>局域网传输</span>`;
+      const glyph = document.createElement('span');
+      glyph.className = 'lan-art-glyph';
+      glyph.innerHTML = count > 1 ? ICON_STACK : ICON_IMAGE;
+      art.append(chip, glyph);
+
+      const info = document.createElement('div');
+      info.className = 'lan-media-info';
+      const title = document.createElement('span');
+      title.className = 'lan-media-title';
+      title.textContent = `${count} 张图片`;
+      const size = document.createElement('span');
+      size.className = 'lan-media-size';
+      size.textContent = formatBytes(totalSize);
+      info.append(title, size);
+
+      card.append(art, info);
+      return { el: card };
+    }
+
+    // 局域网附件占位：内置文件格式 logo + 文件名 + 体积 + 局域网传输标记
+    function createLanFileCard(att) {
+      const name = (att && att.name) || '未命名文件';
+      const size = Math.max(0, Number(att && att.size) || 0);
+      const info = getLanFileLogoInfo(name, att && att.mime);
+      const card = document.createElement('div');
+      card.className = 'lan-card lan-file-card';
+      card.setAttribute('role', 'note');
+      card.setAttribute('aria-label', `局域网传输：${name}，${formatBytes(size)}`);
+
+      const logo = document.createElement('span');
+      logo.className = `lan-file-logo ${info.cls}`;
+      logo.innerHTML = info.glyph;
+      const ext = document.createElement('b');
+      ext.textContent = info.label;
+      logo.appendChild(ext);
+
+      const meta = document.createElement('span');
+      meta.className = 'lan-file-info';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'lan-file-name';
+      nameEl.textContent = name;
+      const sub = document.createElement('span');
+      sub.className = 'lan-file-sub';
+      const chip = document.createElement('span');
+      chip.className = 'lan-chip';
+      chip.innerHTML = `${ICON_LAN}<span>局域网传输</span>`;
+      const sizeEl = document.createElement('span');
+      sizeEl.className = 'lan-file-size';
+      sizeEl.textContent = formatBytes(size);
+      sub.append(chip, sizeEl);
+      meta.append(nameEl, sub);
+
+      card.append(logo, meta);
+      return card;
+    }
+
     function p2pBuildFileCard(att, msg, isSelfMsg) {
+      const wrap = document.createElement('div');
+      wrap.className = 'p2p-file-wrap';
+
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'file-card p2p-card';
@@ -6883,13 +7436,28 @@
       bar.appendChild(fill);
 
       card.append(main, statusEl, bar);
+      const lanCard = createLanFileCard(att);
+      wrap.append(card, lanCard);
 
       let everAttached = false;
       const refresh = () => {
-        if (everAttached && !card.isConnected) return false;
-        if (card.isConnected) everAttached = true;
-        if (!p2pApplyRuntimeUrls(att)) p2pTryLoadLocal(att.p2pId);
+        if (everAttached && !wrap.isConnected) return false;
+        if (wrap.isConnected) everAttached = true;
+        const lanLeft = p2pLanNetworkLeft(att);
+        if (!lanLeft && p2pApplyRuntimeUrls(att)) {
+          // 本地文件可用
+        } else if (!lanLeft && !p2pLocalFiles.has(att.p2pId)) {
+          p2pTryLoadLocal(att.p2pId);
+        }
         const st = p2pDescribeAttachment(att, msg, isSelfMsg);
+        if (st.status === 'lan') {
+          wrap.classList.add('is-lan');
+          card.classList.remove('is-ready');
+          statusEl.textContent = st.text || '局域网传输';
+          bar.hidden = true;
+          return true;
+        }
+        wrap.classList.remove('is-lan');
         card.classList.toggle('is-ready', Boolean(st.ready));
         statusEl.textContent = st.text || '';
         const pct = Math.round(Math.max(0, Math.min(1, st.percent || 0)) * 100);
@@ -6899,7 +7467,7 @@
           (st.status === 'active' || st.status === 'paused' || st.status === 'retry' || st.status === 'connecting');
         bar.hidden = !showBar;
         fill.style.width = `${pct}%`;
-        if (!st.ready && !isSelfMsg) p2pMaybeRequest([att], msg, isSelfMsg);
+        if (!st.ready && !isSelfMsg && !lanLeft) p2pMaybeRequest([att], msg, isSelfMsg);
         return true;
       };
       p2pUiRefreshers.add(refresh);
@@ -6907,6 +7475,7 @@
 
       card.addEventListener('click', () => {
         if (selectMode) return;
+        if (p2pLanNetworkLeft(att)) return;
         const entry = p2pLocalFiles.get(att.p2pId);
         if (!entry) {
           p2pTryLoadLocal(att.p2pId, { force: true });
@@ -6916,7 +7485,7 @@
         }
         triggerObjectDownload(entry.blob, sanitizeFileName(att.name, '文件'));
       });
-      return card;
+      return wrap;
     }
 
     function p2pMountImageAttachments(bubble, imageAtts, msg, isSelfMsg) {
@@ -6928,6 +7497,10 @@
         if (bubble.isConnected) everAttached = true;
         let allReady = true;
         imageAtts.forEach((att) => {
+          if (p2pLanNetworkLeft(att)) {
+            allReady = false;
+            return;
+          }
           if (!p2pApplyRuntimeUrls(att)) {
             p2pTryLoadLocal(att.p2pId);
             allReady = false;
@@ -6943,6 +7516,17 @@
           return true;
         }
         const states = imageAtts.map((att) => p2pDescribeAttachment(att, msg, isSelfMsg));
+        if (states.some((s) => s.status === 'lan')) {
+          const sig = `lan:${imageAtts.map((a) => a.p2pId).join(',')}`;
+          if (mode !== sig || !node || !node.parentNode) {
+            const lanPlaceholder = createLanImagePlaceholder(imageAtts);
+            if (node && node.parentNode) node.replaceWith(lanPlaceholder.el);
+            else bubble.appendChild(lanPlaceholder.el);
+            node = lanPlaceholder.el;
+            mode = sig;
+          }
+          return true;
+        }
         const active = states.find((s) => s.status === 'active');
         const retrying = states.find((s) => s.status === 'retry' || s.status === 'connecting');
         const paused = states.find((s) => s.status === 'paused');
@@ -7425,7 +8009,9 @@
                 p2pId: item.p2pId,
                 name: item.name,
                 size: Math.round(item.size),
-                mime: item.mime || ''
+                mime: item.mime || '',
+                lan: true,
+                lanNet: currentNetFingerprint || ''
               })),
               pendingId
             );
@@ -7671,7 +8257,9 @@
                   p2pId: item.p2pId,
                   name: item.name,
                   size: Math.round(item.size),
-                  mime: item.mime || ''
+                  mime: item.mime || '',
+                  lan: true,
+                  lanNet: currentNetFingerprint || ''
                 }
               ],
               pendingId
@@ -7843,6 +8431,142 @@
       setAttachPanel(false);
       uploadAndSendFile(file);
     });
+
+    // ---------------- 网络切换检测：随时更新局域网占位与在线局域网标记 ----------------
+    async function p2pRefreshNetFingerprint() {
+      if (!currentRoom || chatView.classList.contains('hidden')) return;
+      const room = currentRoom;
+      try {
+        const res = await fetch('/api/net', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (currentRoom !== room) return;
+        const next = typeof data.net === 'string' ? data.net : '';
+        if (!next || next === currentNetFingerprint) return;
+        currentNetFingerprint = next;
+        p2pScheduleUI();
+        try {
+          if (presenceChannel && presenceChannel.presence && typeof presenceChannel.presence.update === 'function') {
+            presenceChannel.presence.update({
+              name: currentUser,
+              color: currentAvatarColor,
+              deviceId: MY_CLIENT_ID,
+              avatar: currentAvatarType,
+              net: currentNetFingerprint
+            });
+          }
+        } catch (_) {}
+        if (presenceChannel) refreshOnline(room, presenceChannel);
+      } catch (_) {}
+    }
+    window.addEventListener('online', () => { p2pRefreshNetFingerprint(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') p2pRefreshNetFingerprint();
+    });
+
+    // ---------------- 拖拽上传：图片与附件 ----------------
+    let dropProcessing = false;
+    let dropDepth = 0;
+
+    function setDropOverlay(show) {
+      if (!dropOverlay) return;
+      dropOverlay.classList.toggle('open', show);
+      dropOverlay.setAttribute('aria-hidden', String(!show));
+    }
+
+    function resetDropState() {
+      dropDepth = 0;
+      setDropOverlay(false);
+    }
+
+    function isFileDragEvent(e) {
+      const dt = e && e.dataTransfer;
+      if (!dt || !dt.types) return false;
+      try {
+        return Array.from(dt.types).includes('Files');
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function processDroppedFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f && f.size > 0);
+      if (!files.length) {
+        showToast('没有可发送的文件');
+        return;
+      }
+      const roomAtStart = currentRoom;
+      if (!roomAtStart || chatView.classList.contains('hidden')) return;
+      if (dropProcessing) {
+        showToast('正在发送拖入的文件，请稍候');
+        return;
+      }
+      dropProcessing = true;
+      setEmojiPanel(false);
+      setAttachPanel(false);
+      try {
+        const imageFiles = files.filter((f) => {
+          const t = String(f.type || '').toLowerCase();
+          return t.startsWith('image/') || (!t && Boolean(p2pGuessImageMime(f.name)));
+        });
+        const otherFiles = files.filter((f) => !imageFiles.includes(f));
+
+        // 图片：沿用单张 ≤30MB、单批最多 9 张规则
+        if (imageFiles.length) {
+          const validImages = imageFiles.filter((f) => f.size <= MAX_IMAGE_SIZE);
+          const skipped = imageFiles.length - validImages.length;
+          const selected = validImages.slice(0, MAX_IMAGES_PER_BATCH);
+          if (selected.length) uploadAndSendImages(selected);
+          if (selected.length && validImages.length > MAX_IMAGES_PER_BATCH) {
+            showToast(`一次最多发送 ${MAX_IMAGES_PER_BATCH} 张图片，已选取前 ${MAX_IMAGES_PER_BATCH} 张`);
+          } else if (!selected.length && skipped > 0) {
+            showToast('单张图片不能超过 30MB');
+          } else if (skipped > 0) {
+            showToast(`已跳过 ${skipped} 张超过 30MB 的图片`);
+          }
+        }
+
+        // 附件：≤50MB 走局域网/R2，>50MB 走 P2P（上限 2GB），逐个发送保持顺序
+        for (const file of otherFiles) {
+          if (currentRoom !== roomAtStart) break;
+          if (file.size > P2P_MAX_FILE_BYTES) {
+            showToast(`「${file.name || '文件'}」超过 2GB，已跳过`);
+            continue;
+          }
+          await uploadAndSendFile(file);
+        }
+      } finally {
+        dropProcessing = false;
+      }
+    }
+
+    window.addEventListener('dragenter', (e) => {
+      if (!isFileDragEvent(e)) return;
+      e.preventDefault();
+      dropDepth += 1;
+      if (!currentRoom || chatView.classList.contains('hidden')) return;
+      setDropOverlay(true);
+    });
+    window.addEventListener('dragover', (e) => {
+      if (!isFileDragEvent(e)) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'copy'; } catch (_) {}
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (!dropOverlay || !dropOverlay.classList.contains('open')) return;
+      dropDepth = Math.max(0, dropDepth - 1);
+      if (dropDepth === 0 || !e.relatedTarget) resetDropState();
+    });
+    window.addEventListener('drop', (e) => {
+      if (!isFileDragEvent(e)) return;
+      e.preventDefault();
+      resetDropState();
+      if (!currentRoom || chatView.classList.contains('hidden')) return;
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) processDroppedFiles(files);
+    });
+    window.addEventListener('dragend', () => resetDropState());
+    window.addEventListener('blur', () => resetDropState());
 
     syncSendButton();
 

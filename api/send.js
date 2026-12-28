@@ -39,13 +39,18 @@ async function sanitizeAttachments(rawList, room) {
       if (size > MAX_P2P_FILE_BYTES) continue;
       if (kind === 'image' && size > MAX_IMAGE_BYTES) continue;
       seenP2P.add(p2pId);
+      const lan = raw?.lan === true;
+      const lanNetRaw = typeof raw?.lanNet === 'string' ? raw.lanNet.trim().toLowerCase() : '';
+      const lanNet = /^[0-9a-f]{16}$/.test(lanNetRaw) ? lanNetRaw : '';
       out.push({
         kind,
         mode: 'p2p',
         p2pId,
         name,
         size: Math.round(size),
-        mime: mime || 'application/octet-stream'
+        mime: mime || 'application/octet-stream',
+        ...(lan ? { lan: true } : {}),
+        ...(lan && lanNet ? { lanNet } : {})
       });
       continue;
     }
