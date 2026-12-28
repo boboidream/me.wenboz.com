@@ -1769,8 +1769,9 @@
       flex-shrink: 0;
     }
 
-    /* 局域网在线标记：顶部胶囊内的数量徽标 + 成员列表标签 */
-    .online-lan-badge {
+    /* 局域网标记：仅在在线成员弹窗内显示，按网络指纹分组着色（不同局域网不同颜色） */
+    .online-lan-tag {
+      margin-left: auto;
       display: inline-flex;
       align-items: center;
       gap: 3px;
@@ -1784,32 +1785,26 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .online-lan-badge[hidden] { display: none; }
-    .online-lan-badge svg { width: 10px; height: 10px; display: block; }
-
-    .online-lan-tag {
-      margin-left: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(10, 132, 255, 0.1);
-      color: #0A74E6;
-      font-size: 10px;
-      font-weight: 600;
-      line-height: 1.4;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
     .online-lan-tag svg { width: 10px; height: 10px; display: block; }
     .online-lan-tag + .online-me-tag { margin-left: 0; }
 
-    :root[data-theme="dark"] .online-lan-badge,
-    :root[data-theme="dark"] .online-lan-tag {
-      background: rgba(10, 132, 255, 0.22);
-      color: #8CC2FF;
-    }
+    .online-lan-tag.tone-0 { background: rgba(10, 132, 255, 0.12); color: #0A74E6; }
+    .online-lan-tag.tone-1 { background: rgba(52, 199, 89, 0.14); color: #1E9E4A; }
+    .online-lan-tag.tone-2 { background: rgba(175, 82, 222, 0.13); color: #9B4FD0; }
+    .online-lan-tag.tone-3 { background: rgba(255, 149, 0, 0.14); color: #C77700; }
+    .online-lan-tag.tone-4 { background: rgba(50, 173, 230, 0.14); color: #0F8FC4; }
+    .online-lan-tag.tone-5 { background: rgba(255, 55, 95, 0.12); color: #D42952; }
+    .online-lan-tag.tone-6 { background: rgba(88, 86, 214, 0.13); color: #4B49C6; }
+    .online-lan-tag.tone-7 { background: rgba(204, 154, 6, 0.15); color: #A87B00; }
+
+    :root[data-theme="dark"] .online-lan-tag.tone-0 { background: rgba(10, 132, 255, 0.24); color: #8CC2FF; }
+    :root[data-theme="dark"] .online-lan-tag.tone-1 { background: rgba(48, 209, 88, 0.22); color: #7FE39A; }
+    :root[data-theme="dark"] .online-lan-tag.tone-2 { background: rgba(191, 90, 242, 0.24); color: #D9A6FF; }
+    :root[data-theme="dark"] .online-lan-tag.tone-3 { background: rgba(255, 159, 10, 0.24); color: #FFC46B; }
+    :root[data-theme="dark"] .online-lan-tag.tone-4 { background: rgba(100, 210, 255, 0.22); color: #8FE0FF; }
+    :root[data-theme="dark"] .online-lan-tag.tone-5 { background: rgba(255, 69, 108, 0.24); color: #FF9BB0; }
+    :root[data-theme="dark"] .online-lan-tag.tone-6 { background: rgba(120, 118, 255, 0.26); color: #B4B2FF; }
+    :root[data-theme="dark"] .online-lan-tag.tone-7 { background: rgba(255, 214, 10, 0.22); color: #FFE07A; }
 
     .online-empty {
       padding: 8px 6px;
@@ -2900,10 +2895,6 @@
             <button class="online-pill" id="online-pill" type="button" aria-haspopup="true" aria-expanded="false">
               <span class="online-dot"></span>
               <span><span id="online-count">0</span> 人在线</span>
-              <span class="online-lan-badge" id="online-lan-badge" hidden>
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.6 5.6a7.8 7.8 0 0 1 10.8 0M4.6 7.9a4.8 4.8 0 0 1 6.8 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><circle cx="8" cy="10.9" r="1.5" fill="currentColor" /></svg>
-                <span>局域网 <span id="online-lan-count">0</span></span>
-              </span>
             </button>
             <div class="online-popover" role="menu" aria-label="在线成员">
               <div class="online-panel">
@@ -3407,8 +3398,6 @@
     const onlinePill = document.getElementById('online-pill');
     const onlineCountEl = document.getElementById('online-count');
     const onlineListEl = document.getElementById('online-list');
-    const onlineLanBadge = document.getElementById('online-lan-badge');
-    const onlineLanCount = document.getElementById('online-lan-count');
     const dropOverlay = document.getElementById('drop-overlay');
 
     let currentUser = '';
@@ -4809,19 +4798,13 @@
       }
     }
 
-    function setOnlineLanBadge(lanCount, totalCount) {
-      const lan = Math.max(0, Number(lanCount) || 0);
-      if (onlineLanBadge) {
-        onlineLanBadge.hidden = lan === 0;
-        if (onlineLanCount) onlineLanCount.textContent = String(lan);
-      }
-      if (onlinePill) {
-        const total = Number(totalCount) || 0;
-        onlinePill.setAttribute(
-          'aria-label',
-          `${total} 人在线${lan > 0 ? `，其中 ${lan} 位局域网在线` : ''}`
-        );
-      }
+    // 不同的网络指纹映射到不同的标签配色：同一局域网的成员颜色相同，不同局域网颜色不同
+    const LAN_TONE_COUNT = 8;
+    function lanToneIndex(net) {
+      const s = String(net || '');
+      let h = 0;
+      for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return h % LAN_TONE_COUNT;
     }
 
     function renderOnline(members) {
@@ -4854,20 +4837,26 @@
       });
       list.sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.name.localeCompare(b.name, 'zh-CN'));
 
-      // 局域网在线标记：与本机处于同一网络出口指纹的其他在线成员
-      let lanCount = 0;
+      // 局域网标记：所有能获取到网络指纹的成员（包含自己）都显示；
+      // 同一网络指纹映射到同一配色，不同局域网用不同背景色区分
+      let sameNetOthers = 0;
       list.forEach((member) => {
-        member.lan = Boolean(
-          !member.isSelf && member.net && currentNetFingerprint && member.net === currentNetFingerprint
-        );
-        if (member.lan) lanCount += 1;
+        member.lan = Boolean(member.net);
+        member.lanTone = member.lan ? lanToneIndex(member.net) : 0;
+        member.lanSameAsMe = Boolean(member.net && currentNetFingerprint && member.net === currentNetFingerprint);
+        if (member.lanSameAsMe && !member.isSelf) sameNetOthers += 1;
       });
 
       onlineMembers = list;
       try { p2pOnPresence(); } catch (_) {}
 
       onlineCountEl.textContent = String(list.length);
-      setOnlineLanBadge(lanCount, list.length);
+      if (onlinePill) {
+        onlinePill.setAttribute(
+          'aria-label',
+          `${list.length} 人在线${sameNetOthers > 0 ? `，其中 ${sameNetOthers} 位与你在同一局域网` : ''}`
+        );
+      }
       onlineListEl.innerHTML = '';
 
       if (!list.length) {
@@ -4892,8 +4881,12 @@
         item.append(avatar, nameEl);
         if (member.lan) {
           const lanTag = document.createElement('span');
-          lanTag.className = 'online-lan-tag';
-          lanTag.title = '与你在同一局域网';
+          lanTag.className = `online-lan-tag tone-${member.lanTone}`;
+          lanTag.title = member.isSelf
+            ? '当前所在局域网'
+            : member.lanSameAsMe
+              ? '与你在同一局域网'
+              : '其他局域网';
           lanTag.innerHTML = `${ICON_LAN}<span>局域网</span>`;
           item.appendChild(lanTag);
         }
@@ -4906,12 +4899,12 @@
         onlineListEl.appendChild(item);
       });
 
-      if (lanCount === 0) {
+      if (sameNetOthers === 0) {
         const tip = document.createElement('li');
         tip.className = 'online-empty online-lan-tip';
         tip.textContent =
           list.length <= 1
-            ? '同一局域网的其他设备上线后，会在这里标记「局域网」'
+            ? '同一局域网的其他设备上线后，会以相同颜色的「局域网」标记显示'
             : '当前在线成员中暂无与你在同一局域网的设备';
         onlineListEl.appendChild(tip);
       }
@@ -4919,7 +4912,6 @@
 
     function setOnlineUnavailable() {
       onlineCountEl.textContent = '–';
-      if (onlineLanBadge) onlineLanBadge.hidden = true;
       if (onlinePill) onlinePill.removeAttribute('aria-label');
       onlineListEl.innerHTML = '';
       const item = document.createElement('li');
@@ -4946,7 +4938,6 @@
       clearPendingRows();
       onlineListEl.innerHTML = '';
       onlineCountEl.textContent = '0';
-      if (onlineLanBadge) onlineLanBadge.hidden = true;
       if (onlinePill) onlinePill.removeAttribute('aria-label');
       resetDropState();
 
@@ -5207,7 +5198,6 @@
       loginView.classList.remove('hidden');
       onlineListEl.innerHTML = '';
       onlineCountEl.textContent = '0';
-      if (onlineLanBadge) onlineLanBadge.hidden = true;
       if (onlinePill) onlinePill.removeAttribute('aria-label');
       resetDropState();
       showFormError('');
