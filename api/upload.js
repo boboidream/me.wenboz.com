@@ -109,7 +109,7 @@ export default async function handler(req, res) {
         });
       } else {
         if (size > MAX_FILE_BYTES) {
-          return res.status(400).json({ error: 'FILE_TOO_LARGE', message: '单个文件不能超过 100MB' });
+          return res.status(400).json({ error: 'FILE_TOO_LARGE', message: '单个文件不能超过 50MB' });
         }
         const mime = normalizeMime(raw.type, 'file', name);
         const key = makeObjectKey(room, 'file', name, mime);

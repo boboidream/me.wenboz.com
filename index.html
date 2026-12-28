@@ -1227,6 +1227,43 @@
     .file-card.is-failed .file-size { color: #C8443E; opacity: 1; font-weight: 500; }
     .msg-row.self .file-card.is-failed .file-size { color: #8E2A20; }
     :root[data-theme="dark"] .file-card.is-failed .file-size { color: #FF9089; }
+
+    /* P2P 附件卡片：状态行 + 真实进度条（同局域网直传 / >50MB P2P，断线续传） */
+    .file-card.p2p-card {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      text-align: left;
+      color: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .p2p-card:not(.is-ready) { cursor: default; }
+    .p2p-card .file-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .p2p-card .file-status {
+      display: block;
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--text-secondary);
+      opacity: 0.9;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p2p-card.is-ready .file-status { color: var(--accent-text); opacity: 1; }
+    .p2p-card .p2p-bar { margin-top: 0; }
+    .p2p-card .p2p-bar[hidden] { display: none; }
+    .p2p-card.is-ready:hover .file-name {
+      text-decoration: underline;
+      text-decoration-thickness: 0.5px;
+      text-underline-offset: 2px;
+    }
     @media (prefers-reduced-motion: reduce) {
       .image-placeholder.is-skeleton::before,
       .file-icon.is-skeleton::before { animation: none; display: none; }
@@ -2571,7 +2608,7 @@
               <path d="M7.9 14.1c.9 1.5 2.4 2.4 4.1 2.4s3.2-.9 4.1-2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
             </svg>
           </button>
-          <button class="btn-send is-plus" id="send-btn" type="button" aria-label="发送图片或文件" aria-haspopup="true" aria-expanded="false" aria-controls="attach-panel">
+          <button class="btn-send is-plus" id="send-btn" type="button" aria-label="发送图片或附件" aria-haspopup="true" aria-expanded="false" aria-controls="attach-panel">
             <span class="send-label">发送</span>
             <svg class="send-plus-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
@@ -2599,7 +2636,7 @@
                   <path d="M3.8 8.6a2.5 2.5 0 0 1 2.5-2.5h3.4l2 2.2h8a2.5 2.5 0 0 1 2.5 2.5v7.4a2.5 2.5 0 0 1-2.5 2.5H6.3a2.5 2.5 0 0 1-2.5-2.5V8.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
                 </svg>
               </span>
-              <span class="attach-label">文件</span>
+              <span class="attach-label">附件</span>
             </button>
           </div>
         </div>
@@ -3760,13 +3797,16 @@
       return ids;
     }
 
-    // 消息可复制的文本：有文字复制文字，纯附件复制访问链接
+    // 消息可复制的文本：有文字复制文字，纯附件复制访问链接（P2P 附件没有固定链接，跳过）
     function getMessageCopyText(msg) {
       if (!msg) return '';
       const text = String(msg.text || '').trim();
       if (text) return text;
       const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
-      return atts.map((a) => a && a.url).filter(Boolean).join('\n');
+      return atts
+        .filter((a) => a && a.url && !isP2PAttachment(a))
+        .map((a) => a.url)
+        .join('\n');
     }
 
     async function copySelectedMessages() {
@@ -3876,10 +3916,18 @@
           removedAny = true;
         }
       });
+      const p2pIds = [];
       set.forEach((id) => {
+        const msg = messageStore.get(id);
+        if (msg && Array.isArray(msg.attachments)) {
+          msg.attachments.forEach((a) => {
+            if (isP2PAttachment(a)) p2pIds.push(a.p2pId);
+          });
+        }
         messageStore.delete(id);
         selectedMsgIds.delete(id);
       });
+      if (p2pIds.length) p2pForgetMessageData(p2pIds);
       if (!removedAny) {
         if (selectMode) updateSelectUI();
         return;
@@ -4177,6 +4225,8 @@
         if (pendingRows.has(pendingId)) markPendingFailedLocal(pendingId, '发送失败');
       }, PENDING_TIMEOUT);
       pendingRows.set(pendingId, entry);
+      // 局域网直传进度可能先于占位广播到达，创建占位后立即补一次进度显示
+      try { p2pRefreshPendingProgress(pendingId); } catch (_) {}
     }
 
     function markPendingFailedLocal(id, label) {
@@ -4272,10 +4322,14 @@
       }
 
       const attachments = Array.isArray(msg.attachments)
-        ? msg.attachments.filter((a) => a && a.url && (a.kind === 'image' || a.kind === 'file'))
+        ? msg.attachments.filter(
+            (a) => a && (a.kind === 'image' || a.kind === 'file') && (a.url || isP2PAttachment(a))
+          )
         : [];
       const imageAtts = attachments.filter((a) => a.kind === 'image');
       const fileAtts = attachments.filter((a) => a.kind === 'file');
+      const r2ImageAtts = imageAtts.filter((a) => !isP2PAttachment(a) && a.url);
+      const p2pImageAtts = imageAtts.filter((a) => isP2PAttachment(a));
       const rawText = String(msg.text || '');
       const hasText = Boolean(rawText.trim());
 
@@ -4284,11 +4338,17 @@
 
       if (imageAtts.length) {
         bubble.classList.add('bubble-media');
-        bubble.appendChild(imageAtts.length === 1 ? buildSingleImage(imageAtts[0]) : buildImageStack(imageAtts));
+        if (r2ImageAtts.length) {
+          bubble.appendChild(r2ImageAtts.length === 1 ? buildSingleImage(r2ImageAtts[0]) : buildImageStack(r2ImageAtts));
+        }
+        if (p2pImageAtts.length) p2pMountImageAttachments(bubble, p2pImageAtts, msg, isSelf);
       }
       if (fileAtts.length) {
         bubble.classList.add('bubble-file');
-        fileAtts.forEach((att) => bubble.appendChild(buildFileCard(att)));
+        fileAtts.forEach((att) => {
+          if (isP2PAttachment(att)) bubble.appendChild(p2pBuildFileCard(att, msg, isSelf));
+          else if (att.url) bubble.appendChild(buildFileCard(att));
+        });
       }
       if (hasText) {
         if (imageAtts.length || fileAtts.length) {
@@ -4319,8 +4379,9 @@
       }
       if (hasText) {
         actions.push(createCopyAction(rawText, '复制', ICON_COPY));
-      } else if (attachments.length) {
-        actions.push(createCopyAction(attachments.map((a) => a.url).join('\n'), '复制链接', ICON_LINK));
+      } else {
+        const copyableLinks = attachments.filter((a) => a.url && !isP2PAttachment(a)).map((a) => a.url);
+        if (copyableLinks.length) actions.push(createCopyAction(copyableLinks.join('\n'), '复制链接', ICON_LINK));
       }
       // 所有消息都支持进入多选与删除
       actions.push({
@@ -4357,8 +4418,14 @@
         if (pending.row.parentNode) pending.row.replaceWith(row);
         else msgBox.appendChild(row);
         if (pending.nearBottom) msgBox.scrollTop = msgBox.scrollHeight;
+        p2pPendingLanProgress.delete(msg.id);
+        p2pCleanupUnfinishedForMessage(msg);
         return;
       }
+      if (Array.isArray(msg.attachments) && msg.attachments.some(isP2PAttachment)) {
+        p2pCleanupUnfinishedForMessage(msg);
+      }
+      p2pPendingLanProgress.delete(msg.id);
 
       const emptyTip = msgBox.querySelector('.empty-tip');
       if (emptyTip) emptyTip.remove();
@@ -4401,6 +4468,8 @@
         const name = data.name || '访客';
         return {
           clientId: m.clientId,
+          deviceId: data.deviceId || '',
+          net: typeof data.net === 'string' ? data.net : '',
           name,
           type: resolveAvatarType(data),
           color: data.color || pickAvatarColor(name),
@@ -4408,6 +4477,9 @@
         };
       });
       list.sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.name.localeCompare(b.name, 'zh-CN'));
+
+      onlineMembers = list;
+      try { p2pOnPresence(); } catch (_) {}
 
       onlineCountEl.textContent = String(list.length);
       onlineListEl.innerHTML = '';
@@ -4459,6 +4531,8 @@
       currentAvatarType = device.type;
       currentUser = `${room}${device.suffix}`; // 例如：bobo的 iPhone / bobo的小米 14 Pro / bobo的 MacBook
       currentAvatarColor = pickAvatarColor(currentUser);
+      p2pResetRuntime();
+      currentNetFingerprint = '';
       renderedIds.clear();
       messageStore.clear();
       exitSelectMode(true);
@@ -4486,6 +4560,11 @@
       try {
         const res = await fetch(`/api/messages?roomId=${encodeURIComponent(room)}`);
         const list = await res.json();
+        if (currentRoom !== room) return;
+        // 恢复未完成的大文件 P2P 发送（源文件存在 IndexedDB，刷新/重进空间后继续续传）
+        const validIds = new Set(Array.isArray(list) ? list.map((m) => m && m.id).filter(Boolean) : []);
+        await p2pRestoreOutgoing(room, validIds);
+        if (currentRoom !== room) return;
         msgBox.innerHTML = '';
         if (!Array.isArray(list) || list.length === 0) {
           msgBox.innerHTML = '<div class="empty-tip">暂无历史消息<br/>发送第一条消息开始聊天（记录保留 7 天）</div>';
@@ -4495,6 +4574,16 @@
       } catch (err) {
         msgBox.innerHTML = '<div class="empty-tip">历史消息加载失败，请检查网络或刷新重试</div>';
       }
+
+      // 获取当前网络出口指纹：与在线成员一致时视为同一局域网，优先尝试本地直连
+      try {
+        const netRes = await fetch('/api/net', { cache: 'no-store' });
+        if (netRes.ok) {
+          const netData = await netRes.json();
+          if (currentRoom === room) currentNetFingerprint = typeof netData.net === 'string' ? netData.net : '';
+        }
+      } catch (_) {}
+      if (currentRoom !== room) return;
 
       // 2. 建立 Ably 实时订阅 + 在线状态
       if (ablyClient) {
@@ -4543,6 +4632,12 @@
           removeMessagesLocal(message.data.ids);
         }
       });
+      // WebRTC 信令（offer/answer/ice/want）：由服务端 /api/signal 广播，客户端按目标设备过滤
+      channel.subscribe('rtc-signal', (message) => {
+        const sig = message && message.data;
+        if (!sig || sig.to !== MY_CLIENT_ID || !sig.from || currentRoom !== room) return;
+        try { p2pHandleSignal(sig.from, sig.type, sig.data); } catch (err) { console.warn('P2P 信令处理失败:', err); }
+      });
 
       // 3. Presence：进入在线集合，监听成员进入/离开/更新
       presenceChannel = channel;
@@ -4552,7 +4647,8 @@
           name: currentUser,
           color: currentAvatarColor,
           deviceId: MY_CLIENT_ID,
-          avatar: currentAvatarType
+          avatar: currentAvatarType,
+          net: currentNetFingerprint || ''
         });
         await refreshOnline(room, channel);
       } catch (err) {
@@ -4691,6 +4787,8 @@
         ablyClient = null;
       }
       presenceChannel = null;
+      p2pResetRuntime();
+      currentNetFingerprint = '';
       renderedIds.clear();
       messageStore.clear();
       clearPendingRows();
@@ -4953,7 +5051,7 @@
     const IS_TOUCH_UI = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     const MSG_MAX_HEIGHT = 128;
     const MAX_IMAGE_SIZE = 30 * 1024 * 1024; // 单张图片 30MB（与服务端一致）
-    const MAX_FILE_SIZE = 100 * 1024 * 1024; // 单个文件 100MB
+    // 附件：≤50MB 走 R2 云存储（同局域网优先本地直传），>50MB 走 P2P（上限见 P2P_MAX_FILE_BYTES）
     const MAX_IMAGES_PER_BATCH = 9;
     const emojiBtn = document.getElementById('emoji-btn');
     const emojiPanel = document.getElementById('emoji-panel');
@@ -5163,6 +5261,1897 @@
         syncInputHeight();
       }
     });
+
+    // =========================================================================
+    // P2P 文件传输（WebRTC DataChannel）
+    // - 同局域网（同一出口指纹）优先使用 host 候选本地直连，图片与 ≤50MB 附件免上传云端
+    // - >50MB 附件走 P2P：双方在线才开启，对方不在线时消息下方显示「等待发送」
+    // - 分片落盘 IndexedDB 并记录偏移，断线/刷新/重连后从已确认偏移续传
+    // =========================================================================
+    const P2P_THRESHOLD = 50 * 1024 * 1024; // 超过 50MB 的附件走 P2P
+    const P2P_MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // P2P 单文件上限 2GB
+    const P2P_CHUNK_SIZE = 16 * 1024; // 16KB/分片，兼容移动端浏览器
+    const P2P_BATCH_CHUNKS = 16; // 每 16 片（256KB）落盘一次并回执进度
+    const P2P_BUFFER_HIGH = 2 * 1024 * 1024; // 发送缓冲高水位
+    const P2P_BUFFER_LOW = 512 * 1024; // 发送缓冲低水位
+    const P2P_LAN_TIMEOUT = 5000; // 局域网直连超时，超时后小文件回退 R2
+    const P2P_REMOTE_TIMEOUT = 15000; // 跨网 P2P（STUN）连接超时
+    const P2P_ICE_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+    const P2P_DB_NAME = 'wx_hig_p2p';
+    const P2P_RETENTION = 7 * 24 * 60 * 60 * 1000; // 本地源文件/接收文件保留 7 天（与消息留存一致）
+
+    let onlineMembers = []; // 在线成员（含 deviceId / net 指纹）
+    let currentNetFingerprint = ''; // 当前设备的网络出口指纹
+    let p2pResetting = false;
+
+    function isP2PAttachment(att) {
+      return Boolean(att && att.mode === 'p2p' && typeof att.p2pId === 'string' && att.p2pId);
+    }
+
+    function getOtherOnlinePeers() {
+      return onlineMembers.filter((m) => m && m.deviceId && m.deviceId !== MY_CLIENT_ID);
+    }
+
+    function findOnlinePeer(deviceId) {
+      if (!deviceId) return null;
+      return onlineMembers.find((m) => m && m.deviceId === deviceId) || null;
+    }
+
+    // ---------------- P2P 本地存储（IndexedDB：sources / recvFiles / recvMeta / recvChunks） ----------------
+    let p2pDbPromise = null;
+
+    function openP2PDb() {
+      if (!p2pDbPromise) {
+        p2pDbPromise = new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('indexedDB unavailable'));
+          const req = indexedDB.open(P2P_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            ['sources', 'recvFiles', 'recvMeta', 'recvChunks'].forEach((name) => {
+              if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
+            });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        }).catch((err) => {
+          p2pDbPromise = null;
+          throw err;
+        });
+      }
+      return p2pDbPromise;
+    }
+
+    async function p2pDbGet(store, key) {
+      try {
+        const db = await openP2PDb();
+        return await new Promise((resolve, reject) => {
+          const req = db.transaction(store, 'readonly').objectStore(store).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function p2pDbPut(store, key, value) {
+      try {
+        const db = await openP2PDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).put(value, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('tx abort'));
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function p2pDbDelete(store, keys) {
+      const list = Array.isArray(keys) ? keys : [keys];
+      if (!list.length) return true;
+      try {
+        const db = await openP2PDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readwrite');
+          const os = tx.objectStore(store);
+          list.forEach((k) => os.delete(k));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('tx abort'));
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function p2pDbGetAll(store) {
+      try {
+        const db = await openP2PDb();
+        return await new Promise((resolve, reject) => {
+          const req = db.transaction(store, 'readonly').objectStore(store).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function p2pDbGetPrefix(store, prefix) {
+      try {
+        const db = await openP2PDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readonly');
+          const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+          const req = tx.objectStore(store).getAll(range);
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function p2pDbDeletePrefix(store, prefix) {
+      try {
+        const db = await openP2PDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readwrite');
+          const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+          tx.objectStore(store).delete(range);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('tx abort'));
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // ---------------- 本地可读文件缓存 + 界面刷新调度 ----------------
+    const p2pLocalFiles = new Map(); // p2pId -> { blob, url, thumbBlob, thumbUrl, name, size, mime, kind, roomId, msgId }
+    const p2pLoadingFiles = new Map();
+    const p2pLastLoadTry = new Map();
+    const p2pUiRefreshers = new Set();
+    let p2pUiScheduled = false;
+
+    function p2pScheduleUI() {
+      if (p2pUiScheduled) return;
+      p2pUiScheduled = true;
+      const run = () => {
+        p2pUiScheduled = false;
+        Array.from(p2pUiRefreshers).forEach((fn) => {
+          try {
+            if (fn() === false) p2pUiRefreshers.delete(fn);
+          } catch (_) {
+            p2pUiRefreshers.delete(fn);
+          }
+        });
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+      else setTimeout(run, 16);
+    }
+
+    function p2pNotify(p2pId) {
+      if (p2pId) p2pLastLoadTry.delete(p2pId);
+      p2pScheduleUI();
+    }
+
+    function p2pMakeThumb(entry) {
+      if (entry.thumbPromise || entry.kind !== 'image' || !entry.blob) return;
+      entry.thumbPromise = (async () => {
+        try {
+          const type = entry.mime || entry.blob.type || 'image/jpeg';
+          const srcBlob = entry.blob.type ? entry.blob : new Blob([entry.blob], { type });
+          const thumb = await createImageThumbBlob(srcBlob);
+          if (thumb) {
+            entry.thumbBlob = thumb;
+            entry.thumbUrl = URL.createObjectURL(thumb);
+            p2pScheduleUI();
+          }
+        } catch (_) {}
+      })();
+    }
+
+    function p2pRegisterLocal(p2pId, data) {
+      const existing = p2pLocalFiles.get(p2pId);
+      if (existing) return existing;
+      const blob = data && data.blob;
+      if (!blob) return null;
+      const entry = {
+        p2pId,
+        blob,
+        url: URL.createObjectURL(blob),
+        thumbBlob: null,
+        thumbUrl: '',
+        thumbPromise: null,
+        name: data.name || '未命名文件',
+        size: data.size || blob.size || 0,
+        mime: data.mime || blob.type || 'application/octet-stream',
+        kind: data.kind === 'image' ? 'image' : data.kind === 'file' ? 'file' : 'file',
+        roomId: data.roomId || '',
+        msgId: data.msgId || ''
+      };
+      p2pLocalFiles.set(p2pId, entry);
+      p2pMakeThumb(entry);
+      return entry;
+    }
+
+    function p2pRemoveLocal(p2pId) {
+      const entry = p2pLocalFiles.get(p2pId);
+      if (!entry) return;
+      p2pLocalFiles.delete(p2pId);
+      try { URL.revokeObjectURL(entry.url); } catch (_) {}
+      if (entry.thumbUrl) {
+        try { URL.revokeObjectURL(entry.thumbUrl); } catch (_) {}
+      }
+    }
+
+    function p2pApplyRuntimeUrls(att) {
+      const entry = p2pLocalFiles.get(att.p2pId);
+      if (!entry) return false;
+      att.url = entry.url;
+      att.downloadUrl = entry.url;
+      att.thumbUrl = entry.thumbUrl || entry.url;
+      return true;
+    }
+
+    // 从 IndexedDB 恢复本地文件（接收完成记录或自己发送过的源文件）
+    function p2pTryLoadLocal(p2pId, opts = {}) {
+      if (p2pLocalFiles.has(p2pId)) return Promise.resolve(p2pLocalFiles.get(p2pId));
+      if (p2pLoadingFiles.has(p2pId)) return p2pLoadingFiles.get(p2pId);
+      const last = p2pLastLoadTry.get(p2pId) || 0;
+      if (!opts.force && Date.now() - last < 1200) return Promise.resolve(null);
+      p2pLastLoadTry.set(p2pId, Date.now());
+      const task = (async () => {
+        let rec = await p2pDbGet('recvFiles', p2pId);
+        if (!rec) rec = await p2pDbGet('sources', p2pId);
+        if (!rec || !rec.blob) return null;
+        if (rec.roomId && currentRoom && rec.roomId !== currentRoom) return null;
+        return p2pRegisterLocal(p2pId, rec);
+      })()
+        .catch(() => null)
+        .finally(() => {
+          p2pLoadingFiles.delete(p2pId);
+        });
+      p2pLoadingFiles.set(p2pId, task);
+      return task.then((entry) => {
+        p2pScheduleUI();
+        return entry;
+      });
+    }
+
+    function p2pBuildIncomingBlob(inc) {
+      return (async () => {
+        try {
+          const parts = await p2pDbGetPrefix('recvChunks', `${inc.p2pId}:`);
+          const all = Array.isArray(parts) ? parts.slice() : [];
+          if (inc.memoryBatches && inc.memoryBatches.length) all.push(...inc.memoryBatches);
+          if (!all.length) return null;
+          const blob = new Blob(all, { type: inc.mime || 'application/octet-stream' });
+          if (inc.size && blob.size !== inc.size) return null;
+          return blob;
+        } catch (_) {
+          return null;
+        }
+      })();
+    }
+
+    // ---------------- P2P 发送状态与界面描述 ----------------
+    const p2pOutgoing = new Map(); // p2pId -> 大文件发送记录
+    const p2pIncomingProgress = new Map(); // p2pId -> { fraction, active, msgId, kind, count, index, peerId, size }
+    const p2pPendingLanProgress = new Map(); // msgId -> Map(p2pId -> { fraction, ... })
+    const p2pWantAt = new Map();
+    const p2pLanFailedPeers = new Set();
+
+    function p2pPickLanPeer() {
+      const peers = getOtherOnlinePeers();
+      if (peers.length !== 1) return null;
+      const peer = peers[0];
+      if (!currentNetFingerprint || !peer.net || peer.net !== currentNetFingerprint) return null;
+      if (p2pLanFailedPeers.has(peer.deviceId)) return null;
+      return peer;
+    }
+
+    function p2pGuessImageMime(name) {
+      const m = String(name || '').toLowerCase().match(/\.([a-z0-9]{1,8})$/);
+      const map = {
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        png: 'image/png',
+        gif: 'image/gif',
+        webp: 'image/webp',
+        avif: 'image/avif',
+        bmp: 'image/bmp',
+        heic: 'image/heic',
+        heif: 'image/heif'
+      };
+      return m ? map[m[1]] || '' : '';
+    }
+
+    function p2pGetOutgoingState(rec) {
+      const peers = getOtherOnlinePeers();
+      if (!peers.length) return { status: 'waiting', text: '等待发送 · 对方不在线', percent: 0 };
+      let done = 0;
+      let connecting = false;
+      let retry = false;
+      let active = false;
+      let failed = false;
+      let fracSum = 0;
+      peers.forEach((peer) => {
+        const st = rec.peerStates.get(peer.deviceId) || { status: 'queued', acked: 0 };
+        if (st.status === 'done') {
+          done += 1;
+          fracSum += 1;
+        } else if (st.status === 'active') {
+          active = true;
+          fracSum += Math.max(0, Math.min(1, (st.acked || 0) / Math.max(1, rec.size)));
+        } else if (st.status === 'connecting' || st.status === 'queued') {
+          connecting = true;
+        } else if (st.status === 'retry') {
+          retry = true;
+        } else if (st.status === 'failed') {
+          failed = true;
+        }
+      });
+      const frac = fracSum / peers.length;
+      const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+      if (done === peers.length) return { status: 'done', text: '已发送 · 点击下载', percent: 1 };
+      if (retry) return { status: 'retry', text: '连接中断，等待重连…', percent: frac };
+      if (connecting) return { status: 'connecting', text: '正在连接对方…', percent: frac };
+      if (active || frac > 0) return { status: 'active', text: `传输中 ${pct}%`, percent: frac };
+      if (failed) return { status: 'failed', text: '传输中断', percent: frac };
+      return { status: 'waiting', text: '等待发送', percent: frac };
+    }
+
+    function p2pDescribeAttachment(att, msg, isSelfMsg) {
+      const outgoing = isSelfMsg ? p2pOutgoing.get(att.p2pId) : null;
+      if (outgoing) {
+        const s = p2pGetOutgoingState(outgoing);
+        return { ready: s.status === 'done' && Boolean(p2pLocalFiles.get(att.p2pId)), percent: s.percent, status: s.status, text: s.text };
+      }
+      const entry = p2pLocalFiles.get(att.p2pId);
+      if (entry) {
+        return {
+          ready: true,
+          percent: 1,
+          status: 'done',
+          text: att.kind === 'image' ? '' : isSelfMsg ? '已发送 · 点击下载' : '已接收 · 点击下载'
+        };
+      }
+      const inc = p2pIncomingProgress.get(att.p2pId);
+      if (inc) {
+        const frac = Math.max(0, Math.min(1, inc.fraction || 0));
+        const pct = Math.round(frac * 100);
+        if (inc.active) return { ready: false, percent: frac, status: 'active', text: `接收中 ${pct}%` };
+        return {
+          ready: false,
+          percent: frac,
+          status: 'paused',
+          text: frac > 0 ? `已中断 ${pct}%，等待续传` : '等待对方发送'
+        };
+      }
+      if (isSelfMsg) {
+        return { ready: false, percent: 0, status: 'missing', text: '源文件不可用，请重新发送' };
+      }
+      if (findOnlinePeer(msg.deviceId)) {
+        return { ready: false, percent: 0, status: 'waiting', text: '等待对方发送' };
+      }
+      return { ready: false, percent: 0, status: 'waiting', text: '等待发送 · 对方不在线' };
+    }
+
+    function p2pMaybeRequest(atts, msg, isSelfMsg) {
+      if (isSelfMsg || !currentRoom || !msg) return;
+      const senderId = msg.deviceId;
+      if (!senderId || senderId === MY_CLIENT_ID) return;
+      if (!findOnlinePeer(senderId)) return;
+      const now = Date.now();
+      atts.forEach((att) => {
+        if (!att || !att.p2pId || p2pLocalFiles.has(att.p2pId)) return;
+        if (p2pLoadingFiles.has(att.p2pId)) return; // 正在从本地存储恢复，先不打扰对方
+        const inc = p2pIncomingProgress.get(att.p2pId);
+        if (inc && inc.active) return;
+        const last = p2pWantAt.get(att.p2pId) || 0;
+        if (now - last < 3000) return;
+        p2pWantAt.set(att.p2pId, now);
+        p2pSendSignal(senderId, 'want', { p2pId: att.p2pId });
+      });
+    }
+
+    // ---------------- 局域网接收进度写入占位（发送方 pending-message 占位） ----------------
+    function p2pTouchPendingTimer(pendingId) {
+      const entry = pendingRows.get(pendingId);
+      if (!entry || !entry.timer) return;
+      clearTimeout(entry.timer);
+      entry.timer = setTimeout(() => {
+        if (pendingRows.has(pendingId)) markPendingFailedLocal(pendingId, '发送失败');
+      }, PENDING_TIMEOUT);
+    }
+
+    function p2pSetLanPendingProgress(msgId, p2pId, fraction, info) {
+      if (!msgId) return;
+      // 仅用于「发送中占位」进度：正式消息已渲染（例如 >50MB P2P 消息）时无需记录
+      if (!pendingRows.has(msgId) && messageStore.has(msgId)) return;
+      let map = p2pPendingLanProgress.get(msgId);
+      if (!map) {
+        map = new Map();
+        p2pPendingLanProgress.set(msgId, map);
+      }
+      const prev = map.get(p2pId) || {};
+      map.set(p2pId, { ...prev, ...(info || {}), fraction: Math.max(0, Math.min(1, fraction || 0)) });
+      if (pendingRows.has(msgId)) p2pRefreshPendingProgress(msgId);
+    }
+
+    function p2pRefreshPendingProgress(msgId) {
+      const entry = pendingRows.get(msgId);
+      if (!entry) return;
+      const map = p2pPendingLanProgress.get(msgId);
+      if (!map || !map.size) return;
+      const vals = Array.from(map.values());
+      const count = entry.kind === 'image' ? Math.max(1, Number(entry.count) || vals[0].count || 1) : 1;
+      const frac = vals.reduce((acc, v) => acc + (v.fraction || 0), 0) / count;
+      const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+      if (entry.kind === 'file' && entry.fileCard) {
+        const fc = entry.fileCard;
+        if (fc.sizeEl) fc.sizeEl.textContent = `${pct}% · ${formatBytes(vals[0].size || 0)}`;
+        if (fc.fill) fc.fill.style.width = `${pct}%`;
+        if (fc.bar) fc.bar.classList.remove('is-remote');
+      } else if (entry.placeholder) {
+        entry.placeholder.pill.textContent = `局域网接收中 ${pct}%`;
+      }
+      p2pTouchPendingTimer(msgId);
+    }
+
+    // ---------------- WebRTC 信令发送（经 /api/signal 由服务端广播） ----------------
+    function p2pSendSignal(to, type, data) {
+      const room = currentRoom;
+      if (!room || !to || to === MY_CLIENT_ID) return Promise.resolve(false);
+      return fetch('/api/signal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId: room, from: MY_CLIENT_ID, to, type, data })
+      })
+        .then((res) => res.ok)
+        .catch(() => false);
+    }
+
+    function p2pWaitBufferedLow(dc) {
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try {
+            dc.removeEventListener('bufferedamountlow', finish);
+            dc.removeEventListener('close', finish);
+            dc.removeEventListener('closing', finish);
+          } catch (_) {}
+          resolve();
+        };
+        const timer = setTimeout(finish, 200);
+        try {
+          dc.addEventListener('bufferedamountlow', finish, { once: true });
+          dc.addEventListener('close', finish, { once: true });
+          dc.addEventListener('closing', finish, { once: true });
+        } catch (_) {}
+        if (dc.readyState !== 'open' || dc.bufferedAmount <= P2P_BUFFER_LOW) finish();
+      });
+    }
+
+    // ---------------- 出站连接（发送方）：一个对端一条连接，队列顺序发送多个文件 ----------------
+    class PeerLink {
+      constructor(peerId, options = {}) {
+        this.peerId = peerId;
+        this.mode = options.mode === 'remote' ? 'remote' : 'lan';
+        this.allowRemoteFallback = Boolean(options.allowRemoteFallback);
+        this.pc = null;
+        this.dc = null;
+        this.sid = '';
+        this.state = 'idle'; // idle | connecting | open | closed
+        this.closed = false;
+        this.remoteSet = false;
+        this.pendingIce = [];
+        this.offerSent = false;
+        this.localIceQueue = [];
+        this.connectTimer = null;
+        this.connectPromise = null;
+        this.queue = [];
+        this.active = null;
+        this.phase = 'idle'; // idle | meta | chunks | waiting-done
+        this.sentOffset = 0;
+        this.ackedOffset = 0;
+      }
+
+      connect() {
+        if (this.state === 'open') return Promise.resolve(true);
+        if (this.state === 'connecting' && this.connectPromise) return this.connectPromise;
+        if (this.closed) return Promise.resolve(false);
+        this.state = 'connecting';
+        this.sid = makeUuid();
+        this.remoteSet = false;
+        this.pendingIce = [];
+        this.offerSent = false;
+        this.localIceQueue = [];
+        this.connectPromise = new Promise((resolve) => {
+          this._connectResolve = resolve;
+          try {
+            const pc = new RTCPeerConnection({
+              iceServers: this.mode === 'lan' ? [] : P2P_ICE_SERVERS,
+              iceCandidatePoolSize: 0
+            });
+            this.pc = pc;
+            const dc = pc.createDataChannel('wx-p2p', { ordered: true });
+            this.dc = dc;
+            this.setupDc(dc);
+            pc.onicecandidate = (ev) => {
+              if (this.pc !== pc) return;
+              if (!ev.candidate) return;
+              const cand = ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate;
+              // offer 必须先送达对端（否则对端不认识该 sid 会丢弃候选），之前产生的候选先缓存
+              if (this.offerSent) p2pSendSignal(this.peerId, 'ice', { sid: this.sid, candidate: cand });
+              else this.localIceQueue.push(cand);
+            };
+            pc.onconnectionstatechange = () => {
+              if (this.pc !== pc) return;
+              if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+                this.handleDown(`connection-${pc.connectionState}`);
+              }
+            };
+            pc.oniceconnectionstatechange = () => {
+              if (this.pc !== pc) return;
+              if (pc.iceConnectionState === 'failed') this.handleDown('ice-failed');
+            };
+            this.connectTimer = setTimeout(() => {
+              if (this.state !== 'open') this.handleDown('timeout');
+            }, this.mode === 'lan' ? P2P_LAN_TIMEOUT : P2P_REMOTE_TIMEOUT);
+            (async () => {
+              try {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                const desc = pc.localDescription;
+                await p2pSendSignal(this.peerId, 'offer', {
+                  sid: this.sid,
+                  mode: this.mode,
+                  sdp: { type: desc.type, sdp: desc.sdp }
+                });
+                if (this.closed || this.pc !== pc) return;
+                this.offerSent = true;
+                const queuedIce = this.localIceQueue.splice(0);
+                queuedIce.forEach((candidate) => {
+                  p2pSendSignal(this.peerId, 'ice', { sid: this.sid, candidate });
+                });
+              } catch (_) {
+                this.handleDown('offer-failed');
+              }
+            })();
+          } catch (_) {
+            this.handleDown('webrtc-unavailable');
+          }
+        });
+        return this.connectPromise;
+      }
+
+      setupDc(dc) {
+        dc.binaryType = 'arraybuffer';
+        dc.bufferedAmountLowThreshold = P2P_BUFFER_LOW;
+        dc.onopen = () => {
+          if (this.dc !== dc || this.closed) return;
+          this.state = 'open';
+          this.clearConnectTimer();
+          if (this._connectResolve) {
+            this._connectResolve(true);
+            this._connectResolve = null;
+          }
+          p2pOnLinkOpen(this);
+          this.pump();
+        };
+        dc.onclose = () => {
+          if (this.dc === dc) this.handleDown('dc-closed');
+        };
+        dc.onerror = () => {
+          if (this.dc === dc) this.handleDown('dc-error');
+        };
+        dc.onmessage = (ev) => {
+          if (this.dc !== dc) return;
+          this.handleMessage(ev.data);
+        };
+      }
+
+      clearConnectTimer() {
+        if (this.connectTimer) {
+          clearTimeout(this.connectTimer);
+          this.connectTimer = null;
+        }
+      }
+
+      enqueue(task) {
+        if (this.closed) {
+          if (task.onReject) task.onReject(new Error('connection closed'));
+          return false;
+        }
+        if (this.active && this.active.p2pId === task.p2pId) return true;
+        if (this.queue.some((t) => t.p2pId === task.p2pId)) return true;
+        this.queue.push(task);
+        if (this.state === 'open') this.pump();
+        return true;
+      }
+
+      hasTask(p2pId) {
+        return Boolean(
+          (this.active && this.active.p2pId === p2pId) || this.queue.some((t) => t.p2pId === p2pId)
+        );
+      }
+
+      cancel(p2pId) {
+        this.queue = this.queue.filter((t) => t.p2pId !== p2pId);
+        const task = this.active;
+        if (!task || task.p2pId !== p2pId) return;
+        task.cancelled = true;
+        this.active = null;
+        this.phase = 'idle';
+        try {
+          if (this.dc && this.dc.readyState === 'open') {
+            this.dc.send(JSON.stringify({ t: 'abort', p2pId }));
+          }
+        } catch (_) {}
+        if (task.onCancel) {
+          try { task.onCancel(); } catch (_) {}
+        } else if (task.onReject) {
+          try { task.onReject(new Error('cancelled')); } catch (_) {}
+        }
+        this.pump();
+      }
+
+      pump() {
+        if (this.closed || this.state !== 'open' || !this.dc || this.dc.readyState !== 'open') return;
+        if (this.active) return;
+        while (this.queue.length) {
+          const task = this.queue.shift();
+          if (!task || task.cancelled) continue;
+          this.active = task;
+          this.phase = 'meta';
+          this.sentOffset = 0;
+          this.ackedOffset = 0;
+          try {
+            this.dc.send(
+              JSON.stringify({
+                t: 'meta',
+                p2pId: task.p2pId,
+                msgId: task.msgId || '',
+                roomId: task.roomId || '',
+                kind: task.kind || 'file',
+                name: task.name || '',
+                size: task.size,
+                mime: task.mime || 'application/octet-stream',
+                resumable: Boolean(task.resumable),
+                count: task.count || 1,
+                index: task.index || 0
+              })
+            );
+          } catch (err) {
+            this.failActive(err);
+            continue;
+          }
+          return;
+        }
+      }
+
+      async sendChunksFrom(offset) {
+        const task = this.active;
+        const dc = this.dc;
+        if (!task || this.closed || this.state !== 'open' || !dc || dc.readyState !== 'open') return;
+        this.phase = 'chunks';
+        this.sentOffset = offset;
+        let blob = task.blob || null;
+        if (!blob && typeof task.getBlob === 'function') {
+          try {
+            blob = await task.getBlob();
+          } catch (_) {
+            blob = null;
+          }
+          if (this.active !== task) return;
+        }
+        if (!blob) {
+          this.failActive(new Error('missing source'));
+          return;
+        }
+        task.blob = blob;
+        try {
+          while (
+            this.active === task &&
+            !this.closed &&
+            this.dc === dc &&
+            dc.readyState === 'open' &&
+            !task.cancelled
+          ) {
+            if (this.sentOffset >= task.size) {
+              this.phase = 'waiting-done';
+              return;
+            }
+            if (dc.bufferedAmount > P2P_BUFFER_HIGH) {
+              await p2pWaitBufferedLow(dc);
+              continue;
+            }
+            const end = Math.min(task.size, this.sentOffset + P2P_CHUNK_SIZE);
+            const buf = await blob.slice(this.sentOffset, end).arrayBuffer();
+            if (this.active !== task || this.closed || this.dc !== dc || dc.readyState !== 'open' || task.cancelled) {
+              return;
+            }
+            dc.send(buf);
+            this.sentOffset = end;
+            if (task.onSent) task.onSent(this.sentOffset);
+          }
+        } catch (err) {
+          if (this.active === task) this.failActive(err);
+        }
+      }
+
+      handleMessage(data) {
+        if (typeof data !== 'string') return;
+        let msg;
+        try {
+          msg = JSON.parse(data);
+        } catch (_) {
+          return;
+        }
+        if (!msg || typeof msg !== 'object') return;
+        const task = this.active;
+        if (msg.t === 'meta-ack') {
+          if (!task || msg.p2pId !== task.p2pId || this.phase !== 'meta') return;
+          if (msg.complete) {
+            this.completeActive();
+            return;
+          }
+          let offset = Number(msg.offset) || 0;
+          if (!Number.isFinite(offset) || offset < 0 || offset > task.size) offset = 0;
+          offset -= offset % P2P_CHUNK_SIZE;
+          this.ackedOffset = offset;
+          if (task.onResume) task.onResume(offset);
+          else if (task.onAck) task.onAck(offset);
+          this.sendChunksFrom(offset);
+        } else if (msg.t === 'ack') {
+          if (!task || msg.p2pId !== task.p2pId) return;
+          let offset = Number(msg.offset) || 0;
+          if (offset < 0) offset = 0;
+          if (offset > task.size) offset = task.size;
+          if (offset > this.ackedOffset) {
+            this.ackedOffset = offset;
+            if (task.onAck) task.onAck(offset);
+          }
+        } else if (msg.t === 'recv-done') {
+          if (!task || msg.p2pId !== task.p2pId) return;
+          this.completeActive();
+        } else if (msg.t === 'cancel') {
+          if (task && msg.p2pId === task.p2pId) {
+            task.cancelled = true;
+            this.active = null;
+            this.phase = 'idle';
+            if (task.onCancel) {
+              try { task.onCancel(); } catch (_) {}
+            } else if (task.onReject) {
+              try { task.onReject(new Error('cancelled')); } catch (_) {}
+            }
+            this.pump();
+          }
+        }
+      }
+
+      completeActive() {
+        const task = this.active;
+        this.active = null;
+        this.phase = 'idle';
+        if (task && task.onDone) {
+          try { task.onDone(); } catch (_) {}
+        }
+        this.pump();
+      }
+
+      failActive(err) {
+        const task = this.active;
+        this.active = null;
+        this.phase = 'idle';
+        if (task) {
+          if (task.resumable) {
+            if (task.onInterrupted) task.onInterrupted(err);
+          } else if (task.onReject) {
+            task.onReject(err || new Error('transfer failed'));
+          }
+        }
+        this.handleDown('transfer-failed');
+      }
+
+      handleDown(reason) {
+        if (this.closed) return;
+        this.closed = true;
+        this.state = 'closed';
+        this.clearConnectTimer();
+        try {
+          if (this.dc) {
+            this.dc.onopen = this.dc.onclose = this.dc.onerror = this.dc.onmessage = null;
+            this.dc.close();
+          }
+        } catch (_) {}
+        try {
+          if (this.pc) {
+            this.pc.onicecandidate = this.pc.onconnectionstatechange = this.pc.oniceconnectionstatechange = null;
+            this.pc.close();
+          }
+        } catch (_) {}
+        if (this._connectResolve) {
+          this._connectResolve(false);
+          this._connectResolve = null;
+        }
+        const task = this.active;
+        this.active = null;
+        this.phase = 'idle';
+        const pending = this.queue.slice();
+        this.queue = [];
+        const err = new Error(reason || 'closed');
+        if (task) {
+          if (task.resumable) {
+            if (task.onInterrupted) task.onInterrupted(err);
+          } else if (task.onReject) {
+            task.onReject(err);
+          }
+        }
+        pending.forEach((t) => {
+          if (t.resumable) {
+            if (t.onInterrupted) t.onInterrupted(err);
+          } else if (t.onReject) {
+            t.onReject(err);
+          }
+        });
+        p2pOnLinkClosed(this, reason || 'closed');
+      }
+    }
+
+
+    // ---------------- 信令路由与入站连接（接收方） ----------------
+    const p2pLinks = new Map(); // peerId -> PeerLink（本端发起的出站连接）
+    const p2pInbound = new Map(); // sid -> 入站会话
+    const p2pPeerMode = new Map(); // peerId -> 'lan' | 'remote'
+    const p2pRetryTimers = new Map();
+    const p2pRetryDelay = new Map();
+
+    function p2pFlushLinkIce(link) {
+      const list = link.pendingIce.splice(0);
+      list.forEach((c) => {
+        try {
+          const p = link.pc.addIceCandidate(c);
+          if (p && p.catch) p.catch(() => {});
+        } catch (_) {}
+      });
+    }
+
+    function p2pFlushInboundIce(session) {
+      const list = session.pendingIce.splice(0);
+      list.forEach((c) => {
+        try {
+          const p = session.pc.addIceCandidate(c);
+          if (p && p.catch) p.catch(() => {});
+        } catch (_) {}
+      });
+    }
+
+    function p2pHandleSignal(from, type, data) {
+      if (!from || from === MY_CLIENT_ID || !data) return;
+      if (type === 'offer') {
+        p2pHandleInboundOffer(from, data);
+        return;
+      }
+      if (type === 'answer') {
+        const link = p2pLinks.get(from);
+        if (!link || link.closed || link.sid !== data.sid || !link.pc) return;
+        try {
+          const p = link.pc.setRemoteDescription(data.sdp);
+          if (p && p.then) {
+            p.then(() => {
+              link.remoteSet = true;
+              p2pFlushLinkIce(link);
+            }).catch(() => {});
+          }
+        } catch (_) {}
+        return;
+      }
+      if (type === 'ice') {
+        if (!data.candidate) return;
+        const link = p2pLinks.get(from);
+        if (link && !link.closed && link.sid === data.sid && link.pc) {
+          if (link.remoteSet) {
+            try {
+              const p = link.pc.addIceCandidate(data.candidate);
+              if (p && p.catch) p.catch(() => {});
+            } catch (_) {}
+          } else {
+            link.pendingIce.push(data.candidate);
+          }
+          return;
+        }
+        const inbound = p2pInbound.get(data.sid);
+        if (inbound && !inbound.closed && inbound.peerId === from) {
+          if (inbound.remoteSet) {
+            try {
+              const p = inbound.pc.addIceCandidate(data.candidate);
+              if (p && p.catch) p.catch(() => {});
+            } catch (_) {}
+          } else {
+            inbound.pendingIce.push(data.candidate);
+          }
+        }
+        return;
+      }
+      if (type === 'want') {
+        p2pHandleWant(from, data);
+      }
+    }
+
+    function p2pHandleInboundOffer(peerId, data) {
+      if (!data || !data.sid || !data.sdp || !data.sdp.sdp) return;
+      Array.from(p2pInbound.values()).forEach((session) => {
+        if (session.peerId === peerId) p2pCloseInbound(session, 'replaced');
+      });
+      const sid = String(data.sid);
+      const mode = data.mode === 'lan' ? 'lan' : 'remote';
+      let pc;
+      try {
+        pc = new RTCPeerConnection({
+          iceServers: mode === 'lan' ? [] : P2P_ICE_SERVERS,
+          iceCandidatePoolSize: 0
+        });
+      } catch (_) {
+        return;
+      }
+      const session = {
+        sid,
+        peerId,
+        mode,
+        pc,
+        dc: null,
+        closed: false,
+        remoteSet: false,
+        pendingIce: [],
+        chain: Promise.resolve(),
+        incoming: null
+      };
+      p2pInbound.set(sid, session);
+      pc.onicecandidate = (ev) => {
+        if (session.closed || !ev.candidate) return;
+        p2pSendSignal(peerId, 'ice', {
+          sid,
+          candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate
+        });
+      };
+      pc.onconnectionstatechange = () => {
+        if (session.closed) return;
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          p2pCloseInbound(session, `connection-${pc.connectionState}`);
+        }
+      };
+      pc.oniceconnectionstatechange = () => {
+        if (session.closed) return;
+        if (pc.iceConnectionState === 'failed') p2pCloseInbound(session, 'ice-failed');
+      };
+      pc.ondatachannel = (ev) => {
+        if (session.closed) return;
+        const dc = ev.channel;
+        session.dc = dc;
+        dc.binaryType = 'arraybuffer';
+        dc.bufferedAmountLowThreshold = P2P_BUFFER_LOW;
+        dc.onclose = () => p2pCloseInbound(session, 'dc-closed');
+        dc.onerror = () => p2pCloseInbound(session, 'dc-error');
+        dc.onmessage = (msgEv) => {
+          session.chain = session.chain
+            .then(() => p2pHandleInboundMessage(session, msgEv.data))
+            .catch((err) => console.warn('P2P 接收处理失败:', err));
+        };
+      };
+      (async () => {
+        try {
+          await pc.setRemoteDescription(data.sdp);
+          session.remoteSet = true;
+          p2pFlushInboundIce(session);
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          const desc = pc.localDescription;
+          await p2pSendSignal(peerId, 'answer', { sid, sdp: { type: desc.type, sdp: desc.sdp } });
+        } catch (_) {
+          p2pCloseInbound(session, 'answer-failed');
+        }
+      })();
+    }
+
+    function p2pCloseInbound(session, reason) {
+      if (!session || session.closed) return;
+      session.closed = true;
+      session.closedReason = reason || 'closed';
+      try {
+        if (session.dc) {
+          session.dc.onmessage = session.dc.onclose = session.dc.onerror = null;
+          session.dc.close();
+        }
+      } catch (_) {}
+      try {
+        if (session.pc) {
+          session.pc.onicecandidate = session.pc.onconnectionstatechange = session.pc.oniceconnectionstatechange = session.pc.ondatachannel = null;
+          session.pc.close();
+        }
+      } catch (_) {}
+      if (p2pInbound.get(session.sid) === session) p2pInbound.delete(session.sid);
+      const inc = session.incoming;
+      session.incoming = null;
+      if (inc) {
+        const prog = p2pIncomingProgress.get(inc.p2pId);
+        if (prog && prog.active) {
+          prog.active = false;
+          prog.fraction = inc.size ? Math.min(1, (inc.persistedBytes || 0) / inc.size) : 0;
+          p2pIncomingProgress.set(inc.p2pId, prog);
+        }
+      }
+      if (!p2pResetting) p2pScheduleUI();
+    }
+
+    async function p2pHandleInboundMessage(session, data) {
+      if (session.closed) return;
+      if (typeof data === 'string') {
+        let msg;
+        try {
+          msg = JSON.parse(data);
+        } catch (_) {
+          return;
+        }
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.t === 'meta') await p2pHandleInboundMeta(session, msg);
+        else if (msg.t === 'abort') await p2pDropIncoming(session, String(msg.p2pId || ''), true);
+        return;
+      }
+      await p2pHandleInboundChunk(session, data);
+    }
+
+    async function p2pDropIncoming(session, p2pId, removeStored) {
+      if (!p2pId) return;
+      if (session && session.incoming && session.incoming.p2pId === p2pId) session.incoming = null;
+      p2pIncomingProgress.delete(p2pId);
+      if (removeStored) {
+        await p2pDbDeletePrefix('recvChunks', `${p2pId}:`);
+        await p2pDbDelete('recvMeta', p2pId);
+      }
+      if (!p2pResetting) p2pNotify(p2pId);
+    }
+
+    async function p2pHandleInboundMeta(session, meta) {
+      if (session.closed) return;
+      const p2pId = String(meta.p2pId || '');
+      const size = Number(meta.size);
+      if (!p2pId || !Number.isFinite(size) || size <= 0 || size > P2P_MAX_FILE_BYTES) return;
+      const peer = findOnlinePeer(session.peerId);
+      const room = currentRoom;
+      const sendSafe = (obj) => {
+        try {
+          if (session.dc && session.dc.readyState === 'open') session.dc.send(JSON.stringify(obj));
+        } catch (_) {}
+      };
+      // 丢弃上一路未完成的内存缓冲（已落盘部分保留）
+      if (session.incoming && session.incoming.p2pId !== p2pId) session.incoming = null;
+
+      const existingLocal = p2pLocalFiles.get(p2pId);
+      if (existingLocal) {
+        p2pIncomingProgress.delete(p2pId);
+        sendSafe({ t: 'meta-ack', p2pId, offset: size, complete: true });
+        return;
+      }
+      const completeRec = await p2pDbGet('recvFiles', p2pId);
+      if (completeRec && completeRec.blob) {
+        p2pRegisterLocal(p2pId, completeRec);
+        p2pIncomingProgress.delete(p2pId);
+        sendSafe({ t: 'meta-ack', p2pId, offset: size, complete: true });
+        p2pNotify(p2pId);
+        return;
+      }
+
+      let metaRec = await p2pDbGet('recvMeta', p2pId);
+      if (metaRec && (Number(metaRec.size) !== size || String(metaRec.msgId || '') !== String(meta.msgId || ''))) {
+        await p2pDbDeletePrefix('recvChunks', `${p2pId}:`);
+        metaRec = null;
+      }
+      const kind = meta.kind === 'image' ? 'image' : 'file';
+      let offset = metaRec ? Math.min(Number(metaRec.receivedBytes) || 0, size) : 0;
+
+      // 已持久化全部字节但尚未组装完成（例如上次在组装前断开）：直接组装完成
+      if (offset >= size) {
+        const assembled = await p2pBuildIncomingBlob({ p2pId, size, mime: metaRec.mime, memoryBatches: [] });
+        if (assembled) {
+          const rec = {
+            p2pId,
+            roomId: metaRec.roomId || room,
+            msgId: metaRec.msgId || String(meta.msgId || ''),
+            kind: metaRec.kind === 'image' ? 'image' : 'file',
+            name: metaRec.name || String(meta.name || ''),
+            size,
+            mime: metaRec.mime || String(meta.mime || 'application/octet-stream'),
+            blob: assembled,
+            createdAt: Date.now()
+          };
+          await p2pDbPut('recvFiles', p2pId, rec);
+          await p2pDbDeletePrefix('recvChunks', `${p2pId}:`);
+          await p2pDbDelete('recvMeta', p2pId);
+          p2pIncomingProgress.delete(p2pId);
+          p2pRegisterLocal(p2pId, rec);
+          sendSafe({ t: 'meta-ack', p2pId, offset: size, complete: true });
+          p2pNotify(p2pId);
+          return;
+        }
+        await p2pDbDeletePrefix('recvChunks', `${p2pId}:`);
+        metaRec = null;
+        offset = 0;
+      }
+      offset -= offset % P2P_CHUNK_SIZE;
+      if (!metaRec) {
+        metaRec = {
+          p2pId,
+          roomId: room,
+          msgId: String(meta.msgId || ''),
+          kind,
+          name: String(meta.name || ''),
+          size,
+          mime: String(meta.mime || 'application/octet-stream'),
+          receivedBytes: 0,
+          createdAt: Date.now()
+        };
+        await p2pDbPut('recvMeta', p2pId, metaRec);
+      }
+      const count = Math.max(1, Math.min(9, Number(meta.count) || 1));
+      const index = Math.max(0, Number(meta.index) || 0);
+      session.incoming = {
+        p2pId,
+        roomId: room,
+        msgId: metaRec.msgId || String(meta.msgId || ''),
+        kind: metaRec.kind === 'image' ? 'image' : 'file',
+        name: metaRec.name || String(meta.name || ''),
+        size,
+        mime: metaRec.mime || String(meta.mime || 'application/octet-stream'),
+        persistedBytes: offset,
+        uiOffset: offset,
+        lastPendingUi: offset,
+        pendingBuffers: [],
+        memoryBatches: [],
+        persistDisabled: false,
+        count,
+        index
+      };
+      const frac = size ? offset / size : 0;
+      p2pIncomingProgress.set(p2pId, {
+        fraction: frac,
+        active: true,
+        msgId: session.incoming.msgId,
+        kind: session.incoming.kind,
+        count,
+        index,
+        size,
+        peerId: session.peerId
+      });
+      p2pWantAt.delete(p2pId);
+      sendSafe({ t: 'meta-ack', p2pId, offset, complete: false });
+      p2pSetLanPendingProgress(session.incoming.msgId, p2pId, frac, { count, size, index });
+      p2pNotify(p2pId);
+      if (peer) p2pScheduleUI();
+    }
+
+    async function p2pFlushIncoming(session) {
+      const inc = session.incoming;
+      if (!inc) return;
+      const dc = session.dc;
+      const sendSafe = (obj) => {
+        try {
+          if (dc && dc.readyState === 'open') dc.send(JSON.stringify(obj));
+        } catch (_) {}
+      };
+      if (inc.pendingBuffers.length) {
+        const buffers = inc.pendingBuffers;
+        inc.pendingBuffers = [];
+        const batchBlob = new Blob(buffers);
+        let persisted = false;
+        if (!inc.persistDisabled) {
+          const startChunk = Math.floor(inc.persistedBytes / P2P_CHUNK_SIZE);
+          const key = `${inc.p2pId}:${String(startChunk).padStart(10, '0')}`;
+          persisted = await p2pDbPut('recvChunks', key, batchBlob);
+          if (!persisted) inc.persistDisabled = true;
+        }
+        if (!persisted) inc.memoryBatches.push(batchBlob);
+        inc.persistedBytes = inc.uiOffset;
+        if (!inc.persistDisabled) {
+          const metaRec = (await p2pDbGet('recvMeta', inc.p2pId)) || {};
+          metaRec.p2pId = inc.p2pId;
+          metaRec.roomId = inc.roomId || currentRoom;
+          metaRec.msgId = inc.msgId;
+          metaRec.kind = inc.kind;
+          metaRec.name = inc.name;
+          metaRec.size = inc.size;
+          metaRec.mime = inc.mime;
+          metaRec.receivedBytes = inc.persistedBytes;
+          metaRec.createdAt = metaRec.createdAt || Date.now();
+          await p2pDbPut('recvMeta', inc.p2pId, metaRec);
+        }
+      }
+      const frac = inc.size ? Math.min(1, inc.uiOffset / inc.size) : 0;
+      const prog = p2pIncomingProgress.get(inc.p2pId);
+      if (prog) {
+        prog.fraction = frac;
+        prog.active = true;
+      }
+      const done = inc.uiOffset >= inc.size;
+      if (!done) sendSafe({ t: 'ack', p2pId: inc.p2pId, offset: inc.persistedBytes });
+      inc.lastPendingUi = inc.uiOffset;
+      p2pSetLanPendingProgress(inc.msgId, inc.p2pId, frac, { count: inc.count, size: inc.size, index: inc.index });
+      p2pScheduleUI();
+    }
+
+    async function p2pHandleInboundChunk(session, data) {
+      const inc = session.incoming;
+      if (!inc) return;
+      let buf;
+      if (data instanceof ArrayBuffer) buf = data;
+      else if (ArrayBuffer.isView(data)) buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+      else if (typeof Blob !== 'undefined' && data instanceof Blob) buf = await data.arrayBuffer().catch(() => null);
+      if (!buf) return;
+      const len = buf.byteLength;
+      if (!len || inc.uiOffset + len > inc.size) return;
+      inc.pendingBuffers.push(buf);
+      inc.uiOffset += len;
+      const done = inc.uiOffset >= inc.size;
+      if (done || inc.pendingBuffers.length >= P2P_BATCH_CHUNKS) {
+        await p2pFlushIncoming(session);
+        if (done) await p2pCompleteIncoming(session);
+        return;
+      }
+      const frac = inc.size ? inc.uiOffset / inc.size : 0;
+      const prog = p2pIncomingProgress.get(inc.p2pId);
+      if (prog) prog.fraction = frac;
+      const step = Math.max(64 * 1024, Math.floor(inc.size / 100));
+      if (inc.uiOffset - inc.lastPendingUi >= step) {
+        inc.lastPendingUi = inc.uiOffset;
+        p2pSetLanPendingProgress(inc.msgId, inc.p2pId, frac, { count: inc.count, size: inc.size, index: inc.index });
+      }
+      if (!p2pResetting) p2pScheduleUI();
+    }
+
+    async function p2pCompleteIncoming(session) {
+      const inc = session.incoming;
+      if (!inc) return;
+      session.incoming = null;
+      const dc = session.dc;
+      const sendSafe = (obj) => {
+        try {
+          if (dc && dc.readyState === 'open') dc.send(JSON.stringify(obj));
+        } catch (_) {}
+      };
+      const p2pId = inc.p2pId;
+      try {
+        const blob = await p2pBuildIncomingBlob(inc);
+        if (!blob) throw new Error('assemble failed');
+        const rec = {
+          p2pId,
+          roomId: inc.roomId || currentRoom,
+          msgId: inc.msgId,
+          kind: inc.kind,
+          name: inc.name,
+          size: inc.size,
+          mime: inc.mime,
+          blob,
+          createdAt: Date.now()
+        };
+        await p2pDbPut('recvFiles', p2pId, rec);
+        await p2pDbDeletePrefix('recvChunks', `${p2pId}:`);
+        await p2pDbDelete('recvMeta', p2pId);
+        p2pIncomingProgress.delete(p2pId);
+        p2pWantAt.delete(p2pId);
+        p2pRegisterLocal(p2pId, rec);
+        p2pSetLanPendingProgress(inc.msgId, p2pId, 1, { count: inc.count, size: inc.size, index: inc.index });
+        sendSafe({ t: 'recv-done', p2pId });
+        p2pNotify(p2pId);
+      } catch (_) {
+        sendSafe({ t: 'cancel', p2pId });
+        await p2pDbDeletePrefix('recvChunks', `${p2pId}:`);
+        await p2pDbDelete('recvMeta', p2pId);
+        p2pIncomingProgress.delete(p2pId);
+        p2pNotify(p2pId);
+      }
+    }
+
+    // ---------------- 出站管理与断线重连（大文件 P2P / 局域网直连共用） ----------------
+    function p2pPeerPreferredMode(peer) {
+      const forced = p2pPeerMode.get(peer.deviceId);
+      if (forced === 'remote' || forced === 'lan') return forced;
+      if (currentNetFingerprint && peer.net && peer.net === currentNetFingerprint) return 'lan';
+      return 'remote';
+    }
+
+    function p2pNeedsTransferTo(rec, peerId) {
+      if (!rec || rec.cancelled) return false;
+      const st = rec.peerStates.get(peerId);
+      return !st || (st.status !== 'done' && st.status !== 'failed');
+    }
+
+    function p2pEnsureLinkForPeer(peer, opts = {}) {
+      const peerId = peer.deviceId;
+      let link = p2pLinks.get(peerId);
+      if (link && !link.closed && (link.state === 'open' || link.state === 'connecting')) return link;
+      const mode = opts.mode || p2pPeerPreferredMode(peer);
+      link = new PeerLink(peerId, {
+        mode,
+        allowRemoteFallback: opts.allowRemoteFallback !== undefined ? opts.allowRemoteFallback : true
+      });
+      p2pLinks.set(peerId, link);
+      link.connect();
+      return link;
+    }
+
+    function p2pMakeOutgoingTask(rec, peerId) {
+      const updateState = (patch) => {
+        const st = rec.peerStates.get(peerId) || { status: 'queued', acked: 0 };
+        Object.assign(st, patch);
+        rec.peerStates.set(peerId, st);
+        p2pNotify(rec.p2pId);
+      };
+      return {
+        p2pId: rec.p2pId,
+        msgId: rec.msgId,
+        roomId: rec.roomId,
+        kind: rec.kind,
+        name: rec.name,
+        size: rec.size,
+        mime: rec.mime,
+        count: 1,
+        index: 0,
+        resumable: true,
+        cancelled: false,
+        blob: rec.blob,
+        onSent: () => {},
+        onResume: (offset) => {
+          if (rec.cancelled) return;
+          updateState({ status: 'active', acked: offset });
+        },
+        onAck: (offset) => {
+          if (rec.cancelled) return;
+          const st = rec.peerStates.get(peerId) || { status: 'queued', acked: 0 };
+          if (st.status !== 'done') {
+            updateState({ status: 'active', acked: Math.max(st.acked || 0, offset) });
+          }
+        },
+        onDone: () => {
+          if (rec.cancelled) return;
+          updateState({ status: 'done', acked: rec.size });
+        },
+        onInterrupted: () => {
+          if (rec.cancelled) return;
+          const st = rec.peerStates.get(peerId) || { status: 'queued', acked: 0 };
+          if (st.status !== 'done') updateState({ status: 'retry' });
+        },
+        onCancel: () => {
+          updateState({ status: 'failed' });
+        }
+      };
+    }
+
+    function p2pSyncPeer(peer) {
+      if (p2pResetting || !currentRoom || !peer || !peer.deviceId || peer.deviceId === MY_CLIENT_ID) return;
+      const peerId = peer.deviceId;
+      const recs = [];
+      p2pOutgoing.forEach((rec) => {
+        if (rec.cancelled || rec.roomId !== currentRoom) return;
+        if (p2pNeedsTransferTo(rec, peerId)) recs.push(rec);
+      });
+      if (!recs.length) return;
+      const timer = p2pRetryTimers.get(peerId);
+      if (timer) {
+        clearTimeout(timer);
+        p2pRetryTimers.delete(peerId);
+      }
+      let link = p2pLinks.get(peerId);
+      if (link && link.closed) {
+        p2pLinks.delete(peerId);
+        link = null;
+      }
+      if (!link || link.state === 'closed') {
+        link = p2pEnsureLinkForPeer(peer);
+      }
+      if (link.closed) return;
+      recs.forEach((rec) => {
+        const st = rec.peerStates.get(peerId) || { status: 'queued', acked: 0 };
+        if (st.status === 'queued' || st.status === 'retry' || !st.status) {
+          st.status = 'connecting';
+          rec.peerStates.set(peerId, st);
+        }
+        if (!link.hasTask(rec.p2pId)) {
+          link.enqueue(p2pMakeOutgoingTask(rec, peerId));
+        }
+      });
+      p2pNotify();
+    }
+
+    function p2pOnLinkOpen(link) {
+      if (p2pResetting) return;
+      p2pRetryDelay.delete(link.peerId);
+      if (link.mode === 'lan') p2pLanFailedPeers.delete(link.peerId);
+      const peer = findOnlinePeer(link.peerId);
+      if (peer) p2pSyncPeer(peer);
+      p2pNotify();
+    }
+
+    function p2pSchedulePeerRetry(peerId, delay) {
+      const prev = p2pRetryTimers.get(peerId);
+      if (prev) clearTimeout(prev);
+      const timer = setTimeout(() => {
+        p2pRetryTimers.delete(peerId);
+        if (p2pResetting || !currentRoom) return;
+        const peer = findOnlinePeer(peerId);
+        if (!peer) return;
+        p2pSyncPeer(peer);
+      }, delay);
+      p2pRetryTimers.set(peerId, timer);
+    }
+
+    function p2pOnLinkClosed(link, reason) {
+      if (p2pLinks.get(link.peerId) === link) p2pLinks.delete(link.peerId);
+      if (p2pResetting) return;
+      if (link.mode === 'lan' && reason !== 'peer-offline') p2pLanFailedPeers.add(link.peerId);
+      const peerId = link.peerId;
+      const peer = findOnlinePeer(peerId);
+      if (!peer) {
+        p2pNotify();
+        return;
+      }
+      let need = false;
+      p2pOutgoing.forEach((rec) => {
+        if (rec.cancelled || rec.roomId !== currentRoom) return;
+        if (!p2pNeedsTransferTo(rec, peerId)) return;
+        need = true;
+        const st = rec.peerStates.get(peerId) || { status: 'queued', acked: 0 };
+        if (st.status !== 'done') st.status = 'retry';
+        rec.peerStates.set(peerId, st);
+      });
+      p2pNotify();
+      if (!need) return;
+      if (link.mode === 'lan') {
+        // 同一 Wi-Fi 下 host 直连失败：大文件改用 STUN 候选再尝试（仍为 P2P 直连），
+        // 仅局域网小批量失败时没有待续传任务，不会走到这里
+        p2pPeerMode.set(peerId, 'remote');
+        p2pRetryDelay.delete(peerId);
+        p2pSchedulePeerRetry(peerId, 0);
+        return;
+      }
+      const delay = p2pRetryDelay.get(peerId) || 2000;
+      p2pRetryDelay.set(peerId, Math.min(15000, delay * 2));
+      p2pSchedulePeerRetry(peerId, delay);
+    }
+
+    function p2pHandleWant(peerId, data) {
+      const p2pId = String((data && data.p2pId) || '');
+      if (!p2pId) return;
+      const rec = p2pOutgoing.get(p2pId);
+      if (!rec || rec.cancelled || rec.roomId !== currentRoom) return;
+      const peer = findOnlinePeer(peerId);
+      if (!peer) return;
+      const st = rec.peerStates.get(peerId);
+      if (st && (st.status === 'active' || st.status === 'connecting')) return;
+      if (st && st.status === 'done') {
+        // 对方本地文件已丢失（如清理了缓存）时会再次请求，重新补发一次
+        rec.peerStates.delete(peerId);
+      } else {
+        rec.peerStates.set(peerId, { status: 'queued', acked: st ? st.acked || 0 : 0 });
+      }
+      // 若当前连接正处于重试等待，先清掉定时器立即尝试
+      const retryTimer = p2pRetryTimers.get(peerId);
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        p2pRetryTimers.delete(peerId);
+      }
+      p2pSyncPeer(peer);
+    }
+
+    function p2pOnPresence() {
+      if (p2pResetting || !currentRoom) return;
+      const peers = getOtherOnlinePeers();
+      const peerIds = new Set(peers.map((p) => p.deviceId));
+      Array.from(p2pLinks.values()).forEach((link) => {
+        if (!peerIds.has(link.peerId)) link.handleDown('peer-offline');
+      });
+      Array.from(p2pInbound.values()).forEach((session) => {
+        if (!peerIds.has(session.peerId)) p2pCloseInbound(session, 'peer-offline');
+      });
+      p2pRetryTimers.forEach((timer, peerId) => {
+        if (peerIds.has(peerId)) return;
+        clearTimeout(timer);
+        p2pRetryTimers.delete(peerId);
+      });
+      Array.from(p2pPeerMode.keys()).forEach((peerId) => {
+        if (!peerIds.has(peerId)) p2pPeerMode.delete(peerId);
+      });
+      Array.from(p2pRetryDelay.keys()).forEach((peerId) => {
+        if (!peerIds.has(peerId)) p2pRetryDelay.delete(peerId);
+      });
+      Array.from(p2pLanFailedPeers).forEach((peerId) => {
+        if (!peerIds.has(peerId)) p2pLanFailedPeers.delete(peerId);
+      });
+      p2pOutgoing.forEach((rec) => {
+        rec.peerStates.forEach((st, peerId) => {
+          if (!peerIds.has(peerId) && st.status !== 'done' && st.status !== 'failed') st.status = 'queued';
+        });
+      });
+      peers.forEach((peer) => p2pSyncPeer(peer));
+      p2pScheduleUI();
+    }
+
+    // 局域网小批量传输（图片 / ≤50MB 附件）：全部完成才 resolve；失败/超时 reject 由调用方回退 R2
+    function p2pSendLanBatch(peer, items, onProgress) {
+      return new Promise((resolve, reject) => {
+        if (!peer || !items || !items.length) {
+          reject(new Error('无效的局域网传输'));
+          return;
+        }
+        const link = p2pEnsureLinkForPeer(peer, { mode: 'lan', allowRemoteFallback: false });
+        let remaining = items.length;
+        let settled = false;
+        const failAll = (err) => {
+          if (settled) return;
+          settled = true;
+          reject(err || new Error('局域网传输失败'));
+        };
+        if (link.closed) {
+          failAll(new Error('局域网连接失败'));
+          return;
+        }
+        items.forEach((item) => {
+          const task = {
+            p2pId: item.p2pId,
+            msgId: item.msgId || '',
+            roomId: item.room || currentRoom,
+            kind: item.kind,
+            name: item.name,
+            size: item.size,
+            mime: item.mime,
+            count: item.count || 1,
+            index: item.index || 0,
+            resumable: false,
+            cancelled: false,
+            blob: item.blob,
+            _lastNotify: 0,
+            onSent: (sent) => {
+              const now = Date.now();
+              if (sent < item.size && now - task._lastNotify < 40) return;
+              task._lastNotify = now;
+              if (onProgress) onProgress(item, sent, 0);
+            },
+            onResume: (offset) => {
+              if (onProgress) onProgress(item, offset, offset);
+            },
+            onAck: (acked) => {
+              if (onProgress) onProgress(item, 0, acked);
+            },
+            onDone: () => {
+              if (onProgress) onProgress(item, item.size, item.size);
+              remaining -= 1;
+              if (remaining <= 0 && !settled) {
+                settled = true;
+                resolve();
+              }
+            },
+            onReject: (err) => failAll(err)
+          };
+          if (!link.enqueue(task)) failAll(new Error('传输任务冲突'));
+        });
+        link.connect().then((ok) => {
+          if (!ok) failAll(new Error('局域网连接失败'));
+        });
+      });
+    }
+
+    // ---------------- 消息渲染：P2P 附件卡片 / 图片占位自动加载 ----------------
+    function p2pBuildFileCard(att, msg, isSelfMsg) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'file-card p2p-card';
+      card.setAttribute('aria-label', `${att.name || '附件'}（点对点传输）`);
+
+      const main = document.createElement('span');
+      main.className = 'file-main';
+      const icon = createFileIconEl();
+      const meta = document.createElement('span');
+      meta.className = 'file-meta';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'file-name';
+      nameEl.textContent = att.name || '未命名文件';
+      const sizeEl = document.createElement('span');
+      sizeEl.className = 'file-size';
+      sizeEl.textContent = formatBytes(att.size);
+      meta.append(nameEl, sizeEl);
+      main.append(icon, meta);
+
+      const statusEl = document.createElement('span');
+      statusEl.className = 'file-status';
+      const bar = document.createElement('span');
+      bar.className = 'upload-bar p2p-bar';
+      bar.hidden = true;
+      const fill = document.createElement('span');
+      fill.className = 'upload-bar-fill';
+      bar.appendChild(fill);
+
+      card.append(main, statusEl, bar);
+
+      let everAttached = false;
+      const refresh = () => {
+        if (everAttached && !card.isConnected) return false;
+        if (card.isConnected) everAttached = true;
+        if (!p2pApplyRuntimeUrls(att)) p2pTryLoadLocal(att.p2pId);
+        const st = p2pDescribeAttachment(att, msg, isSelfMsg);
+        card.classList.toggle('is-ready', Boolean(st.ready));
+        statusEl.textContent = st.text || '';
+        const pct = Math.round(Math.max(0, Math.min(1, st.percent || 0)) * 100);
+        const showBar =
+          pct > 0 &&
+          pct < 100 &&
+          (st.status === 'active' || st.status === 'paused' || st.status === 'retry' || st.status === 'connecting');
+        bar.hidden = !showBar;
+        fill.style.width = `${pct}%`;
+        if (!st.ready && !isSelfMsg) p2pMaybeRequest([att], msg, isSelfMsg);
+        return true;
+      };
+      p2pUiRefreshers.add(refresh);
+      refresh();
+
+      card.addEventListener('click', () => {
+        if (selectMode) return;
+        const entry = p2pLocalFiles.get(att.p2pId);
+        if (!entry) {
+          p2pTryLoadLocal(att.p2pId, { force: true });
+          const st = p2pDescribeAttachment(att, msg, isSelfMsg);
+          showToast(st.text || '文件尚未接收完成');
+          return;
+        }
+        triggerObjectDownload(entry.blob, sanitizeFileName(att.name, '文件'));
+      });
+      return card;
+    }
+
+    function p2pMountImageAttachments(bubble, imageAtts, msg, isSelfMsg) {
+      let node = null;
+      let mode = '';
+      let everAttached = false;
+      const refresh = () => {
+        if (everAttached && !bubble.isConnected) return false;
+        if (bubble.isConnected) everAttached = true;
+        let allReady = true;
+        imageAtts.forEach((att) => {
+          if (!p2pApplyRuntimeUrls(att)) {
+            p2pTryLoadLocal(att.p2pId);
+            allReady = false;
+          }
+        });
+        if (allReady) {
+          if (mode.startsWith('ready')) return true;
+          const real = imageAtts.length === 1 ? buildSingleImage(imageAtts[0]) : buildImageStack(imageAtts);
+          if (node && node.parentNode) node.replaceWith(real);
+          else bubble.appendChild(real);
+          node = real;
+          mode = 'ready';
+          return true;
+        }
+        const states = imageAtts.map((att) => p2pDescribeAttachment(att, msg, isSelfMsg));
+        const active = states.find((s) => s.status === 'active');
+        const retrying = states.find((s) => s.status === 'retry' || s.status === 'connecting');
+        const paused = states.find((s) => s.status === 'paused');
+        const missing = states.find((s) => s.status === 'missing');
+        let label = '加载中...';
+        if (active) label = active.text;
+        else if (retrying) label = retrying.text;
+        else if (paused) label = paused.text;
+        else if (missing) label = missing.text;
+        else if (states[0] && states[0].text) label = states[0].text;
+        const sig = `wait:${label}`;
+        if (mode !== sig || !node || !node.parentNode) {
+          const placeholder = createImagePlaceholder(imageAtts.length, { label });
+          if (node && node.parentNode) node.replaceWith(placeholder.el);
+          else bubble.appendChild(placeholder.el);
+          node = placeholder.el;
+          mode = sig;
+        }
+        if (!isSelfMsg) p2pMaybeRequest(imageAtts, msg, isSelfMsg);
+        return true;
+      };
+      p2pUiRefreshers.add(refresh);
+      refresh();
+    }
+
+    // ---------------- 源文件/接收文件记录与清理 ----------------
+    function p2pStoreSourceRecord(data) {
+      if (!data || !data.p2pId || !data.blob) return Promise.resolve(null);
+      const record = {
+        p2pId: data.p2pId,
+        msgId: data.msgId || '',
+        roomId: data.roomId || currentRoom,
+        kind: data.kind === 'image' ? 'image' : 'file',
+        name: data.name || '未命名文件',
+        size: Number(data.size) || data.blob.size || 0,
+        mime: data.mime || data.blob.type || 'application/octet-stream',
+        blob: data.blob,
+        autoResume: Boolean(data.autoResume),
+        createdAt: Date.now()
+      };
+      return p2pDbPut('sources', record.p2pId, record).then((ok) => (ok ? record : null));
+    }
+
+    function p2pCreateOutgoingRecord(data) {
+      if (!data || !data.p2pId || !data.blob) return null;
+      if (p2pOutgoing.has(data.p2pId)) return p2pOutgoing.get(data.p2pId);
+      const rec = {
+        p2pId: data.p2pId,
+        msgId: data.msgId || '',
+        roomId: data.roomId || currentRoom,
+        kind: data.kind === 'image' ? 'image' : 'file',
+        name: data.name || '未命名文件',
+        size: Number(data.size) || data.blob.size || 0,
+        mime: data.mime || data.blob.type || 'application/octet-stream',
+        blob: data.blob,
+        peerStates: new Map(),
+        createdAt: Date.now(),
+        cancelled: false
+      };
+      p2pOutgoing.set(rec.p2pId, rec);
+      return rec;
+    }
+
+    async function p2pForgetLocalFiles(ids) {
+      const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+      for (const p2pId of list) {
+        p2pRemoveLocal(p2pId);
+        p2pLastLoadTry.delete(p2pId);
+        p2pIncomingProgress.delete(p2pId);
+        p2pWantAt.delete(p2pId);
+        await p2pDbDelete('sources', p2pId);
+        await p2pDbDelete('recvFiles', p2pId);
+        await p2pDbDelete('recvMeta', p2pId);
+        await p2pDbDeletePrefix('recvChunks', `${p2pId}:`);
+      }
+      p2pScheduleUI();
+    }
+
+    // 删除消息时清理对应的 P2P 本地数据并取消进行中的传输
+    function p2pForgetMessageData(p2pIds) {
+      const list = Array.from(new Set((p2pIds || []).filter(Boolean)));
+      if (!list.length) return;
+      list.forEach((p2pId) => {
+        const rec = p2pOutgoing.get(p2pId);
+        if (rec) {
+          rec.cancelled = true;
+          p2pOutgoing.delete(p2pId);
+        }
+        p2pLinks.forEach((link) => link.cancel(p2pId));
+        p2pWantAt.delete(p2pId);
+      });
+      Array.from(p2pInbound.values()).forEach((session) => {
+        const inc = session.incoming;
+        if (!inc || !list.includes(inc.p2pId)) return;
+        try {
+          if (session.dc && session.dc.readyState === 'open') {
+            session.dc.send(JSON.stringify({ t: 'cancel', p2pId: inc.p2pId }));
+          }
+        } catch (_) {}
+        p2pDropIncoming(session, inc.p2pId, true);
+      });
+      p2pForgetLocalFiles(list);
+    }
+
+    // 最终消息到达后，清理同一 msgId 下未被引用的 P2P 残留（例如局域网失败回退 R2 的部分文件）
+    let p2pCleanupChain = Promise.resolve();
+    function p2pCleanupUnfinishedForMessage(msg) {
+      if (!msg || !msg.id) return Promise.resolve();
+      const p2pIds = new Set(
+        (Array.isArray(msg.attachments) ? msg.attachments : []).filter(isP2PAttachment).map((a) => a.p2pId)
+      );
+      p2pCleanupChain = p2pCleanupChain
+        .then(async () => {
+          try {
+            const metas = await p2pDbGetAll('recvMeta');
+            for (const m of metas || []) {
+              if (!m || m.msgId !== msg.id || p2pIds.has(m.p2pId)) continue;
+              await p2pDbDeletePrefix('recvChunks', `${m.p2pId}:`);
+              await p2pDbDelete('recvMeta', m.p2pId);
+              p2pIncomingProgress.delete(m.p2pId);
+              const pmap = p2pPendingLanProgress.get(msg.id);
+              if (pmap) pmap.delete(m.p2pId);
+            }
+            const files = await p2pDbGetAll('recvFiles');
+            for (const f of files || []) {
+              if (!f || f.msgId !== msg.id || p2pIds.has(f.p2pId)) continue;
+              await p2pDbDelete('recvFiles', f.p2pId);
+              p2pRemoveLocal(f.p2pId);
+              const pmap = p2pPendingLanProgress.get(msg.id);
+              if (pmap) pmap.delete(f.p2pId);
+            }
+            Array.from(p2pIncomingProgress.entries()).forEach(([p2pId, prog]) => {
+              if (prog && prog.msgId === msg.id && !p2pIds.has(p2pId)) p2pIncomingProgress.delete(p2pId);
+            });
+            if (!p2pResetting) p2pScheduleUI();
+          } catch (_) {}
+        })
+        .catch(() => {});
+      return p2pCleanupChain;
+    }
+
+    // 进入房间时恢复未完成的大文件 P2P 发送源文件，并清理过期的本地缓存
+    async function p2pRestoreOutgoing(room, validMsgIds) {
+      try {
+        const now = Date.now();
+        const sources = await p2pDbGetAll('sources');
+        for (const src of sources || []) {
+          if (!src || !src.p2pId) continue;
+          if (now - (src.createdAt || 0) > P2P_RETENTION) {
+            await p2pDbDelete('sources', src.p2pId);
+            continue;
+          }
+          if (!src.autoResume || src.roomId !== room) continue;
+          if (!validMsgIds || !validMsgIds.has(src.msgId)) continue;
+          p2pRegisterLocal(src.p2pId, src);
+          p2pCreateOutgoingRecord(src);
+        }
+        const metas = await p2pDbGetAll('recvMeta');
+        for (const m of metas || []) {
+          if (!m || !m.p2pId) continue;
+          if (now - (m.createdAt || 0) > P2P_RETENTION) {
+            await p2pDbDeletePrefix('recvChunks', `${m.p2pId}:`);
+            await p2pDbDelete('recvMeta', m.p2pId);
+          }
+        }
+        const recvFiles = await p2pDbGetAll('recvFiles');
+        for (const r of recvFiles || []) {
+          if (!r || !r.p2pId) continue;
+          if (now - (r.createdAt || 0) > P2P_RETENTION) await p2pDbDelete('recvFiles', r.p2pId);
+        }
+      } catch (_) {}
+    }
+
+    function p2pResetRuntime() {
+      p2pResetting = true;
+      try {
+        Array.from(p2pLinks.values()).forEach((link) => {
+          try { link.handleDown('room-change'); } catch (_) {}
+        });
+        p2pLinks.clear();
+        Array.from(p2pInbound.values()).forEach((session) => {
+          try { p2pCloseInbound(session, 'room-change'); } catch (_) {}
+        });
+        p2pInbound.clear();
+        p2pRetryTimers.forEach((timer) => clearTimeout(timer));
+        p2pRetryTimers.clear();
+        p2pPeerMode.clear();
+        p2pRetryDelay.clear();
+        p2pLanFailedPeers.clear();
+        p2pOutgoing.clear();
+        p2pIncomingProgress.clear();
+        p2pPendingLanProgress.clear();
+        p2pWantAt.clear();
+        p2pUiRefreshers.clear();
+        onlineMembers = [];
+        p2pLocalFiles.forEach((entry) => {
+          try { URL.revokeObjectURL(entry.url); } catch (_) {}
+          if (entry.thumbUrl) {
+            try { URL.revokeObjectURL(entry.thumbUrl); } catch (_) {}
+          }
+        });
+        p2pLocalFiles.clear();
+        p2pLoadingFiles.clear();
+        p2pLastLoadTry.clear();
+      } finally {
+        p2pResetting = false;
+      }
+      p2pUiScheduled = false;
+    }
 
     // ---------------- 图片 / 文件：预签名直传 Cloudflare R2 ----------------
     function createSelfPendingRow() {
@@ -5380,6 +7369,93 @@
         notifyPending(room, { action: 'fail', id: pendingId });
       };
 
+      // 同局域网在线用户：先尝试 WebRTC 本地直连传输图片，成功则不上传 R2；失败自动回退 R2
+      const lanPeer = p2pPickLanPeer();
+      if (lanPeer) {
+        const items = files.map((file, idx) => ({
+          p2pId: makeUuid(),
+          msgId: pendingId,
+          room,
+          kind: 'image',
+          name: file.name || `图片${idx + 1}`,
+          size: file.size,
+          mime: file.type || p2pGuessImageMime(file.name) || '',
+          blob: file,
+          index: idx,
+          count
+        }));
+        const totalBytes = Math.max(1, files.reduce((sum, f) => sum + (f.size || 0), 0));
+        const itemProgress = new Map();
+        try {
+          if (placeholder) placeholder.pill.textContent = '局域网连接中...';
+          await p2pSendLanBatch(lanPeer, items, (item, sent, acked) => {
+            const prev = itemProgress.get(item.p2pId) || 0;
+            itemProgress.set(item.p2pId, Math.max(prev, sent || 0, acked || 0));
+            if (!placeholder) return;
+            let sum = 0;
+            itemProgress.forEach((v) => { sum += v; });
+            const pct = Math.round(Math.max(0, Math.min(1, sum / totalBytes)) * 100);
+            placeholder.pill.textContent = `局域网发送中 ${pct}%`;
+            p2pTouchPendingTimer(pendingId);
+          });
+          if (currentRoom !== room) {
+            abortPending();
+            return;
+          }
+          await Promise.all(items.map((item) => p2pStoreSourceRecord({ ...item, roomId: room, autoResume: false })));
+          items.forEach((item) =>
+            p2pRegisterLocal(item.p2pId, {
+              blob: item.blob,
+              name: item.name,
+              size: item.size,
+              mime: item.mime,
+              kind: 'image',
+              roomId: room,
+              msgId: pendingId
+            })
+          );
+          if (placeholder) placeholder.pill.textContent = '发送中...';
+          let sent;
+          try {
+            sent = await sendAttachmentMessage(
+              room,
+              items.map((item) => ({
+                kind: 'image',
+                mode: 'p2p',
+                p2pId: item.p2pId,
+                name: item.name,
+                size: Math.round(item.size),
+                mime: item.mime || ''
+              })),
+              pendingId
+            );
+          } catch (err) {
+            p2pForgetLocalFiles(items.map((item) => item.p2pId));
+            if (currentRoom === room) {
+              failPending(room, pendingId, '发送失败');
+              showToast(err.message || '发送失败，请稍后重试');
+            } else {
+              dropPendingRow(pendingId);
+            }
+            return;
+          }
+          if (currentRoom !== room) {
+            dropPendingRow(pendingId);
+            return;
+          }
+          appendMessage(sent);
+          return;
+        } catch (lanErr) {
+          // 本地直连失败：回退到 R2 上传（接收端残留由正式消息到达后自动清理）
+          items.forEach((item) => p2pRemoveLocal(item.p2pId));
+          if (currentRoom !== room) {
+            abortPending();
+            return;
+          }
+          if (placeholder) placeholder.pill.textContent = '上传中 0%';
+        }
+      }
+
       const progress = new Array(count).fill(0);
       const updateProgress = () => {
         if (!placeholder) return;
@@ -5507,6 +7583,12 @@
       const room = currentRoom;
       if (!room || !file) return;
 
+      // >50MB：走 P2P 传输（消息先落库，双方在线才建立连接，支持断线续传）
+      if (file.size > P2P_THRESHOLD) {
+        await sendLargeFileP2P(file);
+        return;
+      }
+
       // 立即显示文件上传占位并广播给房间内其他客户端
       const pendingId = makeUuid();
       renderPendingMessage({
@@ -5535,6 +7617,90 @@
         dropPendingRow(pendingId);
         notifyPending(room, { action: 'fail', id: pendingId });
       };
+
+      // 同局域网在线用户：先尝试 WebRTC 本地直连传输，成功则无需上传 R2；失败自动回退
+      const lanPeer = p2pPickLanPeer();
+      if (lanPeer) {
+        const item = {
+          p2pId: makeUuid(),
+          msgId: pendingId,
+          room,
+          kind: 'file',
+          name: file.name || '未命名文件',
+          size: file.size,
+          mime: file.type || '',
+          blob: file,
+          index: 0,
+          count: 1
+        };
+        try {
+          await p2pSendLanBatch(lanPeer, [item], (it, sent, acked) => {
+            if (!fc) return;
+            const bytes = Math.max(sent || 0, acked || 0);
+            const pct = Math.round(Math.max(0, Math.min(1, bytes / Math.max(1, file.size))) * 100);
+            fc.sizeEl.textContent = `局域网发送中 ${pct}% · ${formatBytes(file.size)}`;
+            fc.fill.style.width = `${pct}%`;
+            p2pTouchPendingTimer(pendingId);
+          });
+          if (currentRoom !== room) {
+            abortPending();
+            return;
+          }
+          await p2pStoreSourceRecord({ ...item, roomId: room, autoResume: false });
+          p2pRegisterLocal(item.p2pId, {
+            blob: file,
+            name: item.name,
+            size: item.size,
+            mime: item.mime,
+            kind: 'file',
+            roomId: room,
+            msgId: pendingId
+          });
+          if (fc) {
+            fc.sizeEl.textContent = `发送中... · ${formatBytes(file.size)}`;
+            fc.fill.style.width = '100%';
+          }
+          let sent;
+          try {
+            sent = await sendAttachmentMessage(
+              room,
+              [
+                {
+                  kind: 'file',
+                  mode: 'p2p',
+                  p2pId: item.p2pId,
+                  name: item.name,
+                  size: Math.round(item.size),
+                  mime: item.mime || ''
+                }
+              ],
+              pendingId
+            );
+          } catch (err) {
+            p2pForgetLocalFiles([item.p2pId]);
+            if (currentRoom === room) {
+              failPending(room, pendingId, '发送失败');
+              showToast(err.message || '发送失败，请稍后重试');
+            } else {
+              dropPendingRow(pendingId);
+            }
+            return;
+          }
+          if (currentRoom === room) appendMessage(sent);
+          else dropPendingRow(pendingId);
+          return;
+        } catch (lanErr) {
+          p2pRemoveLocal(item.p2pId);
+          if (currentRoom !== room) {
+            abortPending();
+            return;
+          }
+          if (fc) {
+            fc.sizeEl.textContent = `上传中 0% · ${formatBytes(file.size)}`;
+            fc.fill.style.width = '0%';
+          }
+        }
+      }
 
       let target;
       try {
@@ -5586,6 +7752,56 @@
       }
     }
 
+    // >50MB 附件：先落消息（无 R2 对象），双方都在线才建立 P2P 连接传输；对方不在线显示等待发送
+    async function sendLargeFileP2P(file) {
+      const room = currentRoom;
+      if (!room || !file) return;
+      const msgId = makeUuid();
+      const p2pId = makeUuid();
+      const mime = file.type || 'application/octet-stream';
+      const meta = {
+        p2pId,
+        msgId,
+        roomId: room,
+        kind: 'file',
+        name: file.name || '未命名文件',
+        size: file.size,
+        mime,
+        blob: file
+      };
+      // 发送前先写入内存缓存与 IndexedDB：刷新页面/断线后仍可恢复继续发送
+      p2pRegisterLocal(p2pId, meta);
+      p2pStoreSourceRecord({ ...meta, autoResume: true });
+      p2pCreateOutgoingRecord(meta);
+      let sent;
+      try {
+        sent = await sendAttachmentMessage(
+          room,
+          [
+            {
+              kind: 'file',
+              mode: 'p2p',
+              p2pId,
+              name: meta.name,
+              size: Math.round(file.size),
+              mime
+            }
+          ],
+          msgId
+        );
+      } catch (err) {
+        p2pOutgoing.delete(p2pId);
+        p2pForgetLocalFiles([p2pId]);
+        if (currentRoom === room) showToast(err.message || '发送失败，请稍后重试');
+        return;
+      }
+      if (currentRoom !== room) return;
+      appendMessage(sent);
+      // 立即尝试与在线对端建立连接；对方不在线时消息下方显示「等待发送」，上线后自动开始
+      p2pOnPresence();
+      if (!getOtherOnlinePeers().length) showToast('对方不在线，文件将在对方上线后自动发送');
+    }
+
     // 选择图片：允许多选，单张 ≤ 30MB，一次最多 9 张
     imageInput.addEventListener('change', () => {
       const picked = Array.from(imageInput.files || []);
@@ -5610,7 +7826,7 @@
       uploadAndSendImages(selected);
     });
 
-    // 选择文件：单个文件 ≤ 100MB
+    // 选择附件：≤50MB 走 R2 / 局域网直传；>50MB 走 P2P（上限 2GB）
     fileInput.addEventListener('change', () => {
       const file = fileInput.files && fileInput.files[0];
       fileInput.value = '';
@@ -5619,8 +7835,8 @@
         showToast('文件内容为空');
         return;
       }
-      if (file.size > MAX_FILE_SIZE) {
-        showToast('单个文件不能超过 100MB');
+      if (file.size > P2P_MAX_FILE_BYTES) {
+        showToast('单个附件不能超过 2GB');
         return;
       }
       setEmojiPanel(false);

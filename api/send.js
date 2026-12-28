@@ -2,6 +2,8 @@ import { Redis } from '@upstash/redis';
 import { createHttpClient } from '@ably/pubsub-server';
 import {
   MAX_ATTACHMENTS,
+  MAX_IMAGE_BYTES,
+  MAX_P2P_FILE_BYTES,
   isValidObjectKey,
   sanitizeFileName,
   normalizeMime,
@@ -13,16 +15,43 @@ const redis = Redis.fromEnv();
 const ably = createHttpClient({ key: process.env.ABLY_API_KEY });
 const SEVEN_DAYS = 7 * 24 * 60 * 60;
 const ROOM_NAME_RE = /^[A-Za-z0-9_\-\u4e00-\u9fa5]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// 仅信任对象 key，由服务端重新生成读取地址（公开域名直链或 7 天签名 GET）
+// 仅信任对象 key，由服务端重新生成读取地址（公开域名直链或 7 天签名 GET）；
+// mode === 'p2p' 的附件不落 R2，只保存传输元数据（p2pId 用于双方浏览器 P2P 传输与断点续传）
 async function sanitizeAttachments(rawList, room) {
   if (!Array.isArray(rawList) || rawList.length === 0) return [];
   const out = [];
   const seen = new Set();
+  const seenP2P = new Set();
   for (const raw of rawList.slice(0, MAX_ATTACHMENTS)) {
     const kind = raw?.kind === 'image' ? 'image' : raw?.kind === 'file' ? 'file' : '';
+    if (!kind) continue;
+
+    if (raw?.mode === 'p2p') {
+      const p2pId = String(raw?.p2pId || '').trim();
+      if (!UUID_RE.test(p2pId) || seenP2P.has(p2pId)) continue;
+      const name = sanitizeFileName(raw.name);
+      const mime = normalizeMime(raw.mime, kind, name);
+      if (kind === 'image' && !mime) continue;
+      const size = Number(raw.size);
+      if (!Number.isFinite(size) || size <= 0) continue;
+      if (size > MAX_P2P_FILE_BYTES) continue;
+      if (kind === 'image' && size > MAX_IMAGE_BYTES) continue;
+      seenP2P.add(p2pId);
+      out.push({
+        kind,
+        mode: 'p2p',
+        p2pId,
+        name,
+        size: Math.round(size),
+        mime: mime || 'application/octet-stream'
+      });
+      continue;
+    }
+
     const key = String(raw?.key || '');
-    if (!kind || seen.has(key) || !isValidObjectKey(room, key)) continue;
+    if (seen.has(key) || !isValidObjectKey(room, key)) continue;
     const name = sanitizeFileName(raw.name);
     const mime = normalizeMime(raw.mime, kind, name);
     if (kind === 'image' && !mime) continue;
