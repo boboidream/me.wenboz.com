@@ -5234,11 +5234,12 @@
       });
       list.sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.name.localeCompare(b.name, 'zh-CN'));
 
-      // 局域网标记：所有能获取到网络指纹的成员（包含自己）都显示；
-      // 同一网络指纹映射到同一配色，不同局域网用不同背景色区分
+      // 局域网标记：只有一位在线成员（通常只有自己）时不显示；
+      // 多人时所有能获取到网络指纹的成员（包含自己）都显示，同一网络指纹同色，不同局域网不同色
+      const showLanTags = list.length > 1;
       let sameNetOthers = 0;
       list.forEach((member) => {
-        member.lan = Boolean(member.net);
+        member.lan = showLanTags && Boolean(member.net);
         member.lanTone = member.lan ? lanToneIndex(member.net) : 0;
         member.lanSameAsMe = Boolean(member.net && currentNetFingerprint && member.net === currentNetFingerprint);
         if (member.lanSameAsMe && !member.isSelf) sameNetOthers += 1;
@@ -5296,13 +5297,10 @@
         onlineListEl.appendChild(item);
       });
 
-      if (sameNetOthers === 0) {
+      if (sameNetOthers === 0 && showLanTags) {
         const tip = document.createElement('li');
         tip.className = 'online-empty online-lan-tip';
-        tip.textContent =
-          list.length <= 1
-            ? '同一局域网的其他设备上线后，会以相同颜色的「局域网」标记显示'
-            : '当前在线成员中暂无与你在同一局域网的设备';
+        tip.textContent = '当前在线成员中暂无与你在同一局域网的设备';
         onlineListEl.appendChild(tip);
       }
     }
