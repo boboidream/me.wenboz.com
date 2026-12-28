@@ -3935,26 +3935,70 @@
     }
 
     async function downloadAttachments(list) {
-      const items = Array.isArray(list) ? list.filter((a) => a && (a.downloadUrl || a.url)) : [];
+      const items = Array.isArray(list)
+        ? list.filter((a) => a && (a.downloadUrl || a.url || isP2PAttachment(a)))
+        : [];
       if (!items.length) return;
-      if (items.some((a) => p2pLanNetworkLeft(a))) {
-        showToast('局域网传输的内容需在同一局域网内查看');
-        return;
-      }
       const total = items.length;
       const allImages = items.every((a) => a.kind === 'image');
       const unit = allImages ? '张图片' : '个文件';
-      showToast(total > 1 ? `正在下载 ${total} ${unit}...` : (allImages ? '开始下载图片...' : '开始下载文件...'));
-      let fallbackCount = 0;
-      for (let i = 0; i < total; i += 1) {
-        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 280));
-        const ok = await downloadAttachment(items[i]);
-        if (!ok) fallbackCount += 1;
+
+      // 先解析可下载来源：P2P 附件优先取本地文件（已下载/已接收的源文件或接收文件）
+      const downloadable = [];
+      let blockedLan = 0;
+      let pending = 0;
+      for (let i = 0; i < items.length; i += 1) {
+        const att = items[i];
+        if (isP2PAttachment(att)) {
+          let entry = p2pLocalFiles.get(att.p2pId);
+          if (!entry) entry = await p2pTryLoadLocal(att.p2pId, { force: true });
+          if (entry) {
+            p2pApplyRuntimeUrls(att);
+            downloadable.push({ att, entry });
+          } else if (p2pLanNetworkLeft(att)) {
+            blockedLan += 1;
+          } else {
+            pending += 1;
+          }
+        } else {
+          downloadable.push({ att, entry: null });
+        }
       }
-      if (total > 1) {
-        showToast(fallbackCount > 0
-          ? `已触发 ${total} 个文件下载，如未保存请允许浏览器多文件下载`
-          : `已开始下载 ${total} ${unit}，请查看浏览器下载列表`);
+
+      if (!downloadable.length) {
+        if (blockedLan > 0 && pending === 0) showToast('该局域网传输内容未保存在本地，需在同一局域网内查看');
+        else showToast('文件尚未接收完成，请稍后重试');
+        return;
+      }
+
+      const count = downloadable.length;
+      showToast(count > 1 ? `正在下载 ${count} ${unit}...` : (allImages ? '开始下载图片...' : '开始下载文件...'));
+      let fallbackCount = 0;
+      for (let i = 0; i < count; i += 1) {
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 280));
+        const { att, entry } = downloadable[i];
+        if (entry) {
+          try {
+            triggerObjectDownload(entry.blob, sanitizeFileName(att.name, att.kind === 'image' ? '图片.jpg' : '文件'));
+          } catch (_) {
+            fallbackCount += 1;
+          }
+        } else {
+          const ok = await downloadAttachment(att);
+          if (!ok) fallbackCount += 1;
+        }
+      }
+
+      if (count > 1) {
+        if (blockedLan > 0) {
+          showToast(`已下载 ${count} ${unit}，另有 ${blockedLan} 项未保存在本地，需在同一局域网内查看`);
+        } else {
+          showToast(fallbackCount > 0
+            ? `已触发 ${count} 个文件下载，如未保存请允许浏览器多文件下载`
+            : `已开始下载 ${count} ${unit}，请查看浏览器下载列表`);
+        }
+      } else if (blockedLan > 0) {
+        showToast(`其中 ${blockedLan} 项未保存在本地，需在同一局域网内查看`);
       } else if (fallbackCount > 0) {
         showToast('已开始下载，如被拦截请允许本站下载文件');
       }
@@ -6038,15 +6082,12 @@
     }
 
     function p2pDescribeAttachment(att, msg, isSelfMsg) {
-      // 局域网传输的内容一旦离开同一网络，统一显示「局域网传输」占位卡片
-      if (p2pLanNetworkLeft(att)) {
-        return { ready: false, percent: 0, status: 'lan', text: '局域网传输', lan: true };
-      }
       const outgoing = isSelfMsg ? p2pOutgoing.get(att.p2pId) : null;
       if (outgoing) {
         const s = p2pGetOutgoingState(outgoing);
         return { ready: s.status === 'done' && Boolean(p2pLocalFiles.get(att.p2pId)), percent: s.percent, status: s.status, text: s.text };
       }
+      // 本地已有文件（自己发送时的源文件 / 接收方已下载到本地）：无论是否离开局域网都正常显示与查看
       const entry = p2pLocalFiles.get(att.p2pId);
       if (entry) {
         return {
@@ -6055,6 +6096,11 @@
           status: 'done',
           text: att.kind === 'image' ? '' : isSelfMsg ? '已发送 · 点击下载' : '已接收 · 点击下载'
         };
+      }
+      // 本地没有：局域网传输的内容一旦离开同一网络，只能显示「局域网传输」占位
+      if (p2pLanNetworkLeft(att)) {
+        if (p2pLoadingFiles.has(att.p2pId)) return { ready: false, percent: 0, status: 'loading', text: '加载中...' };
+        return { ready: false, percent: 0, status: 'lan', text: '局域网传输', lan: true };
       }
       const inc = p2pIncomingProgress.get(att.p2pId);
       if (inc) {
@@ -7458,9 +7504,8 @@
         if (everAttached && !wrap.isConnected) return false;
         if (wrap.isConnected) everAttached = true;
         const lanLeft = p2pLanNetworkLeft(att);
-        if (!lanLeft && p2pApplyRuntimeUrls(att)) {
-          // 本地文件可用
-        } else if (!lanLeft && !p2pLocalFiles.has(att.p2pId)) {
+        // 本地已有（自己发送的源文件或接收方已下载到本地）则优先使用本地文件，离开局域网也能正常查看
+        if (!p2pApplyRuntimeUrls(att) && !p2pLocalFiles.has(att.p2pId)) {
           p2pTryLoadLocal(att.p2pId);
         }
         const st = p2pDescribeAttachment(att, msg, isSelfMsg);
@@ -7487,14 +7532,17 @@
       p2pUiRefreshers.add(refresh);
       refresh();
 
-      card.addEventListener('click', () => {
+      card.addEventListener('click', async () => {
         if (selectMode) return;
-        if (p2pLanNetworkLeft(att)) return;
-        const entry = p2pLocalFiles.get(att.p2pId);
+        let entry = p2pLocalFiles.get(att.p2pId);
+        if (!entry) entry = await p2pTryLoadLocal(att.p2pId, { force: true });
         if (!entry) {
-          p2pTryLoadLocal(att.p2pId, { force: true });
           const st = p2pDescribeAttachment(att, msg, isSelfMsg);
-          showToast(st.text || '文件尚未接收完成');
+          showToast(
+            st.status === 'lan'
+              ? '该内容未保存在本地，需在同一局域网内查看'
+              : st.text || '文件尚未接收完成'
+          );
           return;
         }
         triggerObjectDownload(entry.blob, sanitizeFileName(att.name, '文件'));
@@ -7511,10 +7559,7 @@
         if (bubble.isConnected) everAttached = true;
         let allReady = true;
         imageAtts.forEach((att) => {
-          if (p2pLanNetworkLeft(att)) {
-            allReady = false;
-            return;
-          }
+          // 优先使用已下载到本地的文件（含离开局域网后的本地缓存），本地找不到才走占位
           if (!p2pApplyRuntimeUrls(att)) {
             p2pTryLoadLocal(att.p2pId);
             allReady = false;
