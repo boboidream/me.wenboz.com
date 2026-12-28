@@ -119,6 +119,8 @@ export default async function handler(req, res) {
       }
 
       await redis.expire(key, ROOM_TTL);
+      // 进入空间也算活动：头像与本空间同寿命并随活动滚动续期
+      await redis.expire(`chat:room:${room}:avatars`, ROOM_TTL);
       return res.status(200).json({ ok: true });
     }
 

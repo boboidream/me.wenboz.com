@@ -1,6 +1,7 @@
 import { Redis } from '@upstash/redis';
 
 const redis = Redis.fromEnv();
+const SEVEN_DAYS = 7 * 24 * 60 * 60;
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -14,8 +15,13 @@ export default async function handler(req, res) {
   try {
     const messages = await redis.lrange(key, -200, -1);
     res.setHeader('Cache-Control', 'no-store');
+    // 空间仍被查看/展示时，滚动续期头像与空间元数据
+    await Promise.allSettled([
+      redis.expire(`chat:room:${roomId}:meta`, SEVEN_DAYS),
+      redis.expire(`chat:room:${roomId}:avatars`, SEVEN_DAYS)
+    ]);
     // 房间一直活跃时整个 key 的 TTL 会被续期，这里再按消息时间戳过滤掉超过 7 天的历史
-    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const cutoff = Date.now() - SEVEN_DAYS * 1000;
     const fresh = Array.isArray(messages)
       ? messages.filter((m) => !m?.timestamp || m.timestamp >= cutoff)
       : [];
