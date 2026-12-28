@@ -157,6 +157,7 @@ export default async function handler(req, res) {
     // 房间仍在使用时，同步续期房间元数据（密码信息）与自定义头像，避免消息还在房间却过期
     await redis.expire(metaKey, SEVEN_DAYS);
     await redis.expire(`chat:room:${cleanRoom}:avatars`, SEVEN_DAYS);
+    await redis.expire(`chat:room:${cleanRoom}:names`, SEVEN_DAYS);
 
     const channel = ably.channels.get(`room-${cleanRoom}`);
     await channel.publish('new-message', message);

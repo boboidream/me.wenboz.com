@@ -2453,13 +2453,45 @@
       flex: 1;
     }
 
+    .settings-name-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 2px 4px 2px 0;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.15s ease;
+    }
+    .settings-name-btn:hover { opacity: 0.72; }
+    .settings-name-btn:active { opacity: 0.55; }
+    .settings-name-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .settings-name {
+      min-width: 0;
       font-size: 15px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .settings-name-edit {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      color: var(--text-muted);
+      transition: color 0.15s ease;
+    }
+    .settings-name-btn:hover .settings-name-edit { color: var(--text-secondary); }
 
     .settings-room {
       margin-top: 3px;
@@ -2557,6 +2589,32 @@
     .settings-item.danger { color: #FA5151; }
     .settings-item.danger > svg { color: #FA5151; }
     .settings-item.danger .settings-item-sub { color: rgba(250, 81, 81, 0.72); }
+
+    /* 注销本空间：独立红色文字入口（不与常规按钮并列，防误触且节省空间） */
+    .settings-purge-link {
+      appearance: none;
+      -webkit-appearance: none;
+      display: block;
+      margin: 12px auto 2px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: #FA5151;
+      cursor: pointer;
+      text-align: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+    }
+    .settings-purge-link:hover { background: rgba(250, 81, 81, 0.08); }
+    .settings-purge-link:active { transform: scale(0.97); opacity: 0.72; }
+    .settings-purge-link:focus-visible { outline: 2px solid rgba(250, 81, 81, 0.6); outline-offset: 2px; }
+    :root[data-theme="dark"] .settings-purge-link { color: #FF6B66; }
 
     /* ================= 外观模式：自动 / 日光 / 夜晚 分段选择器 ================= */
     .settings-theme {
@@ -2928,6 +2986,29 @@
       .drop-icon { transition: none !important; animation: none !important; }
     }
 
+    /* ================= 修改昵称：Apple 警示弹窗 ================= */
+    .rename-input {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 16px;
+    }
+    .rename-error {
+      min-height: 0;
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #FA5151;
+      text-align: left;
+      padding-left: 4px;
+    }
+    .rename-error:not(:empty) { margin-top: 8px; }
+    .exit-btn-plain {
+      color: var(--text-secondary);
+      background: rgba(120, 120, 128, 0.1);
+      box-shadow: inset 0 0 0 0.5px var(--hairline);
+    }
+    .exit-btn-plain:hover { background: rgba(120, 120, 128, 0.16); }
+
     /* ================= 自定义头像：Apple 玻璃裁剪弹窗 ================= */
     .avatar-layer {
       position: fixed;
@@ -3252,9 +3333,14 @@
           </span>
         </button>
         <div class="settings-profile-text">
-          <div class="settings-name" id="settings-name">—</div>
+          <button class="settings-name-btn" id="settings-rename-btn" type="button" aria-label="修改昵称" title="点击修改昵称">
+            <span class="settings-name" id="settings-name">—</span>
+            <svg class="settings-name-edit" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M9.8 2.9l3.3 3.3M2.6 13.4l.9-3.3 7-7a1.1 1.1 0 0 1 1.6 0l.8.8a1.1 1.1 0 0 1 0 1.6l-7 7-3.3.9z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
           <div class="settings-room" id="settings-room">空间：—</div>
-          <div class="settings-avatar-tip">点击头像自定义</div>
+          <div class="settings-avatar-tip">点击头像或昵称即可自定义</div>
         </div>
       </section>
 
@@ -3282,17 +3368,6 @@
           <span class="settings-item-main">
             <span>退出登录</span>
             <span class="settings-item-sub">清除本机已保存的昵称与密码</span>
-          </span>
-        </button>
-        <button class="settings-item danger settings-anim" id="settings-purge" type="button" style="--i: 4">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="M9 2.8 15.8 15a1.4 1.4 0 0 1-1.2 2.1H3.4A1.4 1.4 0 0 1 2.2 15L9 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-            <path d="M9 7.1v3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-            <circle cx="9" cy="13.6" r="0.95" fill="currentColor" />
-          </svg>
-          <span class="settings-item-main">
-            <span>注销本空间</span>
-            <span class="settings-item-sub">清空本空间全部记录与本地缓存</span>
           </span>
         </button>
       </nav>
@@ -3329,7 +3404,9 @@
         </div>
       </section>
 
-      <p class="settings-foot settings-anim" style="--i: 6">登录信息仅保存在本机并加密 · 有效期 7 天<br />消息云端加密留存 7 天，到期自动销毁</p>
+      <button class="settings-purge-link settings-anim" id="settings-purge" type="button" style="--i: 6" aria-label="注销本空间，将清空本空间所有记录">注销本空间</button>
+
+      <p class="settings-foot settings-anim" style="--i: 7">登录信息仅保存在本机并加密 · 有效期 7 天<br />消息云端加密留存 7 天，到期自动销毁</p>
     </aside>
   </div>
 
@@ -3433,6 +3510,20 @@
         </button>
       </div>
       <p class="exit-hint">轻点空白处取消</p>
+    </div>
+  </div>
+
+  <!-- 修改昵称：Apple 玻璃弹窗 -->
+  <div class="exit-layer" id="rename-layer" aria-hidden="true">
+    <div class="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+      <h2 class="exit-title" id="rename-title">修改昵称</h2>
+      <p class="exit-desc">只修改你在本空间显示的名称，最多 20 个字。</p>
+      <input class="hig-input rename-input" id="rename-input" type="text" maxlength="20" placeholder="输入新昵称" autocomplete="off" enterkeyhint="done" />
+      <p class="form-error rename-error" id="rename-error" role="alert"></p>
+      <div class="exit-actions">
+        <button class="exit-btn exit-btn-primary" id="rename-save" type="button"><span>保存</span></button>
+        <button class="exit-btn exit-btn-plain" id="rename-cancel" type="button"><span>取消</span></button>
+      </div>
     </div>
   </div>
 
@@ -3736,11 +3827,13 @@
     const dropOverlay = document.getElementById('drop-overlay');
 
     let currentUser = '';
+    let defaultUserName = '';
     let currentRoom = '';
     let currentAvatarColor = '#07C160';
     let currentAvatarType = 'browser';
     let currentAvatarData = '';
     const roomAvatars = new Map(); // deviceId -> 自定义头像 data URL（与空间同寿命，进入空间时拉取）
+    const roomNames = new Map(); // deviceId -> 自定义昵称（与空间同寿命，进入空间时拉取）
     let lastPresenceMembers = [];
     let avatarTouchTimer = null;
     let avatarBroadcastTimer = null;
@@ -3762,6 +3855,35 @@
         localStorage.setItem('wx_hig_client_id', id);
       }
       return id;
+    }
+
+    // 自定义昵称：按空间保存在本机（wx_hig_* 前缀，注销/退出登录时一并清除）
+    const NICKNAMES_KEY = 'wx_hig_nicknames_v1';
+
+    function readNicknameMap() {
+      try {
+        const raw = localStorage.getItem(NICKNAMES_KEY);
+        const obj = raw ? JSON.parse(raw) : null;
+        return obj && typeof obj === 'object' ? obj : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function readCustomNickname(room) {
+      if (!room) return '';
+      const value = readNicknameMap()[room];
+      if (typeof value !== 'string') return '';
+      const clean = value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+      return clean ? Array.from(clean).slice(0, 20).join('') : '';
+    }
+
+    function writeCustomNickname(room, name) {
+      if (!room) return;
+      const map = readNicknameMap();
+      if (name) map[room] = name;
+      else delete map[room];
+      try { localStorage.setItem(NICKNAMES_KEY, JSON.stringify(map)); } catch (_) {}
     }
 
     // ================= 本地加密登录信息（有效期内免密自动进入，7 天过期） =================
@@ -4359,6 +4481,10 @@
         if (!avatarSaving) closeAvatarDialog();
         return;
       }
+      if (e.key === 'Escape' && renameDialogOpen) {
+        if (!renameSaving) closeRenameDialog();
+        return;
+      }
       if (e.key === 'Escape' && purgeDialogOpen) {
         if (!purgeBusy) closePurgeConfirm();
         return;
@@ -4895,6 +5021,9 @@
       const pendingId = String(data.id);
       if (renderedIds.has(pendingId) || pendingRows.has(pendingId)) return;
       const isSelf = data.deviceId ? data.deviceId === MY_CLIENT_ID : data.sender === currentUser;
+      const senderDisplay = isSelf
+        ? currentUser
+        : (typeof data.deviceId === 'string' && roomNames.get(data.deviceId)) || data.sender || '';
       const nearBottom = msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 90;
 
       const row = document.createElement('div');
@@ -4903,7 +5032,7 @@
       row.dataset.deviceId = data.deviceId || '';
       const avatar = createAvatar(
         'avatar',
-        data.sender || '?',
+        senderDisplay || '?',
         resolveAvatarType(data),
         data.avatarColor || pickAvatarColor(data.sender || '?'),
         customAvatarFor(data.deviceId)
@@ -4913,7 +5042,7 @@
       if (!isSelf) {
         const nameEl = document.createElement('div');
         nameEl.className = 'sender-name';
-        nameEl.textContent = data.sender || '';
+        nameEl.textContent = senderDisplay;
         contentWrap.appendChild(nameEl);
       }
 
@@ -5022,6 +5151,9 @@
 
     function buildMessageRow(msg) {
       const isSelf = msg.deviceId ? msg.deviceId === MY_CLIENT_ID : msg.sender === currentUser;
+      const senderDisplay = isSelf
+        ? currentUser
+        : (typeof msg.deviceId === 'string' && roomNames.get(msg.deviceId)) || msg.sender || '';
       const row = document.createElement('div');
       row.className = `msg-row ${isSelf ? 'self' : 'other'}`;
       row.dataset.msgId = msg.id;
@@ -5037,7 +5169,7 @@
 
       const avatar = createAvatar(
         'avatar',
-        msg.sender,
+        senderDisplay,
         resolveAvatarType(msg),
         msg.avatarColor || pickAvatarColor(msg.sender),
         customAvatarFor(msg.deviceId)
@@ -5049,7 +5181,7 @@
       if (!isSelf) {
         const nameEl = document.createElement('div');
         nameEl.className = 'sender-name';
-        nameEl.textContent = msg.sender;
+        nameEl.textContent = senderDisplay;
         contentWrap.appendChild(nameEl);
       }
 
@@ -5213,7 +5345,8 @@
           : '';
       const list = (members || []).map((m) => {
         const data = m.data || {};
-        const name = data.name || '访客';
+        const syncedName = typeof data.deviceId === 'string' ? roomNames.get(data.deviceId) : '';
+        const name = syncedName || data.name || '访客';
         const connId = typeof m.connectionId === 'string' ? m.connectionId : '';
         const isSelf =
           myConnId && connId
@@ -5321,10 +5454,12 @@
       const device = await detectDeviceInfo();
       currentRoom = room;
       currentAvatarType = device.type;
-      currentUser = `${room}${device.suffix}`; // 例如：bobo的 iPhone / bobo的小米 14 Pro / bobo的 MacBook
-      currentAvatarColor = pickAvatarColor(currentUser);
+      defaultUserName = `${room}${device.suffix}`; // 例如：bobo的 iPhone / bobo的小米 14 Pro / bobo的 MacBook
+      currentUser = readCustomNickname(room) || defaultUserName;
+      currentAvatarColor = pickAvatarColor(defaultUserName);
       currentAvatarData = '';
       roomAvatars.clear();
+      roomNames.clear();
       lastPresenceMembers = [];
       stopAvatarHeartbeat();
       if (avatarBroadcastTimer) { clearTimeout(avatarBroadcastTimer); avatarBroadcastTimer = null; }
@@ -5362,6 +5497,13 @@
         const list = await res.json();
         await avatarsPromise;
         if (currentRoom !== room) return;
+        const syncedName = roomNames.get(MY_CLIENT_ID);
+        if (syncedName && syncedName !== currentUser) {
+          currentUser = syncedName;
+          writeCustomNickname(room, syncedName === defaultUserName ? '' : syncedName);
+          const titleEl = document.getElementById('room-title');
+          if (titleEl) titleEl.textContent = currentUser;
+        }
         // 恢复未完成的大文件 P2P 发送（源文件存在 IndexedDB，刷新/重进空间后继续续传）
         const validIds = new Set(Array.isArray(list) ? list.map((m) => m && m.id).filter(Boolean) : []);
         await p2pRestoreOutgoing(room, validIds);
@@ -5483,6 +5625,7 @@
     const settingsClose = document.getElementById('settings-close');
     let settingsAvatarEl = document.getElementById('settings-avatar');
     const settingsNameEl = document.getElementById('settings-name');
+    const settingsRenameBtn = document.getElementById('settings-rename-btn');
     const settingsRoomEl = document.getElementById('settings-room');
     const settingsRememberEl = document.getElementById('settings-remember');
     const settingsRememberText = document.getElementById('settings-remember-text');
@@ -5599,6 +5742,7 @@
       closeSettings(true);
       closeExitDialog();
       closePurgeConfirm();
+      closeRenameDialog();
       closeAvatarDialog();
       closeActionSheet();
       closeDeleteConfirm();
@@ -5613,7 +5757,9 @@
       if (avatarBroadcastTimer) { clearTimeout(avatarBroadcastTimer); avatarBroadcastTimer = null; }
       currentRoom = '';
       currentAvatarData = '';
+      defaultUserName = '';
       roomAvatars.clear();
+      roomNames.clear();
       lastPresenceMembers = [];
       p2pResetRuntime();
       currentNetFingerprint = '';
@@ -5649,6 +5795,140 @@
       roomInput.value = '';
       setTimeout(() => { roomInput.focus(); }, 60);
       showToast('已退出登录并清除本机记录');
+    });
+
+    // ---------------- 修改昵称：Apple 玻璃弹窗 ----------------
+    const renameLayer = document.getElementById('rename-layer');
+    const renameInput = document.getElementById('rename-input');
+    const renameError = document.getElementById('rename-error');
+    const renameSaveBtn = document.getElementById('rename-save');
+    const renameCancelBtn = document.getElementById('rename-cancel');
+    let renameDialogOpen = false;
+    let renameSaving = false;
+
+    function setRenameError(message) {
+      renameError.textContent = message || '';
+    }
+
+    function openRenameDialog() {
+      if (!currentRoom) return;
+      closeActionSheet();
+      closeExitDialog();
+      closePurgeConfirm();
+      exitSelectMode(true);
+      setOnlineOpen(false);
+      closeImageViewer();
+      setEmojiPanel(false);
+      setAttachPanel(false);
+      renameDialogOpen = true;
+      renameSaving = false;
+      renameSaveBtn.disabled = false;
+      renameCancelBtn.disabled = false;
+      renameSaveBtn.querySelector('span').textContent = '保存';
+      setRenameError('');
+      renameInput.value = currentUser || '';
+      renameLayer.classList.add('open');
+      renameLayer.setAttribute('aria-hidden', 'false');
+      setTimeout(() => {
+        if (!renameDialogOpen) return;
+        try {
+          renameInput.focus({ preventScroll: true });
+          renameInput.select();
+        } catch (_) {}
+      }, 80);
+    }
+
+    function closeRenameDialog() {
+      if (!renameDialogOpen) return;
+      renameDialogOpen = false;
+      renameSaving = false;
+      setRenameError('');
+      renameLayer.classList.remove('open');
+      renameLayer.setAttribute('aria-hidden', 'true');
+    }
+
+    function updatePresenceProfile() {
+      try {
+        if (presenceChannel && presenceChannel.presence && typeof presenceChannel.presence.update === 'function') {
+          presenceChannel.presence.update({
+            name: currentUser,
+            color: currentAvatarColor,
+            deviceId: MY_CLIENT_ID,
+            avatar: currentAvatarType,
+            net: currentNetFingerprint || ''
+          });
+        }
+      } catch (_) {}
+    }
+
+    async function commitRename() {
+      if (renameSaving || !renameDialogOpen || !currentRoom) return;
+      const next = renameInput.value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+      const chars = Array.from(next);
+      if (!chars.length) return setRenameError('请输入昵称');
+      if (chars.length > 20) return setRenameError('昵称最多 20 个字');
+      if (next === currentUser) {
+        closeRenameDialog();
+        return;
+      }
+      const room = currentRoom;
+      const resetting = next === defaultUserName;
+      renameSaving = true;
+      renameSaveBtn.disabled = true;
+      renameCancelBtn.disabled = true;
+      renameSaveBtn.querySelector('span').textContent = '保存中…';
+      setRenameError('');
+      try {
+        const res = await fetch('/api/avatar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            roomId: room,
+            deviceId: MY_CLIENT_ID,
+            action: resetting ? 'clear-name' : 'rename',
+            name: next
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.message || '昵称保存失败，请稍后重试');
+        if (currentRoom !== room) return;
+        writeCustomNickname(room, resetting ? '' : next);
+        currentUser = next;
+        if (resetting) roomNames.delete(MY_CLIENT_ID);
+        else roomNames.set(MY_CLIENT_ID, next);
+        // 同步顶部标题、设置资料、历史消息显示、在线状态与其他设备
+        const titleEl = document.getElementById('room-title');
+        if (titleEl) titleEl.textContent = currentUser;
+        applyAvatarChanges();
+        updatePresenceProfile();
+        if (presenceChannel) refreshOnline(room, presenceChannel);
+        closeRenameDialog();
+        showToast(resetting ? '已恢复默认昵称' : '昵称已更新');
+      } catch (err) {
+        if (renameDialogOpen) {
+          renameSaving = false;
+          renameSaveBtn.disabled = false;
+          renameCancelBtn.disabled = false;
+          renameSaveBtn.querySelector('span').textContent = '保存';
+          setRenameError(err.message || '昵称保存失败，请稍后重试');
+        }
+      }
+    }
+
+    settingsRenameBtn.addEventListener('click', openRenameDialog);
+    renameCancelBtn.addEventListener('click', () => { if (!renameSaving) closeRenameDialog(); });
+    renameLayer.addEventListener('click', (e) => {
+      if (e.target === renameLayer && !renameSaving) closeRenameDialog();
+    });
+    renameSaveBtn.addEventListener('click', commitRename);
+    renameInput.addEventListener('input', () => {
+      if (renameError.textContent) setRenameError('');
+    });
+    renameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitRename();
+      }
     });
 
     // ---------------- 自定义头像：拉取 / 同步 / 裁剪压缩 ----------------
@@ -5695,6 +5975,18 @@
         });
         roomAvatars.clear();
         next.forEach((value, key) => roomAvatars.set(key, value));
+        const nextNames = new Map();
+        if (data.names && typeof data.names === 'object') {
+          Object.keys(data.names).forEach((deviceId) => {
+            const value = data.names[deviceId];
+            if (typeof value === 'string') {
+              const clean = value.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+              if (clean) nextNames.set(deviceId, Array.from(clean).slice(0, 20).join(''));
+            }
+          });
+        }
+        roomNames.clear();
+        nextNames.forEach((value, key) => roomNames.set(key, value));
         currentAvatarData = roomAvatars.get(MY_CLIENT_ID) || '';
         return true;
       } catch (_) {
@@ -5747,9 +6039,22 @@
       });
     }
 
+    function refreshDisplayNames() {
+      if (!currentRoom) return;
+      document.querySelectorAll('#messages .msg-row[data-device-id]').forEach((row) => {
+        const deviceId = row.dataset.deviceId || '';
+        if (!deviceId || deviceId === MY_CLIENT_ID) return;
+        const name = roomNames.get(deviceId);
+        if (!name) return;
+        const nameEl = row.querySelector('.sender-name');
+        if (nameEl) nameEl.textContent = name;
+      });
+    }
+
     function applyAvatarChanges() {
       if (!currentRoom) return;
       refreshAvatarNodes();
+      refreshDisplayNames();
       updateSettingsProfile();
       if (lastPresenceMembers.length) renderOnline(lastPresenceMembers);
     }

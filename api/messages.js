@@ -18,7 +18,8 @@ export default async function handler(req, res) {
     // 空间仍被查看/展示时，滚动续期头像与空间元数据
     await Promise.allSettled([
       redis.expire(`chat:room:${roomId}:meta`, SEVEN_DAYS),
-      redis.expire(`chat:room:${roomId}:avatars`, SEVEN_DAYS)
+      redis.expire(`chat:room:${roomId}:avatars`, SEVEN_DAYS),
+      redis.expire(`chat:room:${roomId}:names`, SEVEN_DAYS)
     ]);
     // 房间一直活跃时整个 key 的 TTL 会被续期，这里再按消息时间戳过滤掉超过 7 天的历史
     const cutoff = Date.now() - SEVEN_DAYS * 1000;
