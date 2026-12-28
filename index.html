@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>轻聊 · 7天阅后即焚聊天室</title>
+  <title>轻聊空间 · 比文件传输助手更好用的私有空间</title>
+  <meta name="description" content="轻聊空间：手机、电脑、平板输入同一个昵称，即可在专属空间互传文字、图片和大文件；同局域网直传，大文件 P2P，消息 7 天自动销毁。" />
   <!-- favicon / PWA 图标 -->
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -178,11 +179,67 @@
       letter-spacing: -0.3px;
     }
 
+    .login-tagline {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.45;
+      letter-spacing: 0.01em;
+      color: var(--accent-text);
+      text-align: center;
+    }
+
     .login-sub {
-      margin: 0 0 24px;
+      margin: 0 0 14px;
       font-size: 13px;
+      line-height: 1.6;
       color: var(--text-secondary);
       text-align: center;
+    }
+
+    /* 登录页功能亮点：一眼看懂能做什么 */
+    .login-features {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 0 0 22px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .login-features li {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      background: rgba(120, 120, 128, 0.1);
+      white-space: nowrap;
+    }
+
+    .login-features li::before {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    :root[data-theme="dark"] .login-features li {
+      background: rgba(120, 120, 128, 0.24);
+    }
+
+    .field-help {
+      margin: 6px 4px 0;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
     }
 
     .field-group {
@@ -3075,12 +3132,20 @@
           <img src="assets/logo-160.webp" width="88" height="88" alt="" decoding="async" />
         </div>
         <h1 class="login-title">轻聊空间</h1>
-        <p class="login-sub">消息云端加密留存 7 天 · 到期自动销毁</p>
+        <p class="login-tagline">比「文件传输助手」更好用的私有空间</p>
+        <p class="login-sub">手机、电脑、平板输入同一个昵称，就能在专属空间里互传文字、图片和大文件。</p>
+        <ul class="login-features" aria-label="功能亮点">
+          <li>跨设备互传</li>
+          <li>同局域网直传</li>
+          <li>大文件 P2P</li>
+          <li>7 天自动销毁</li>
+        </ul>
 
         <form id="login-form" novalidate>
           <div class="field-group">
             <label class="field-label" for="room-input">你的昵称</label>
             <input class="hig-input" type="text" id="room-input" placeholder="例如：bobo" required maxlength="20" autocomplete="off" />
+            <p class="field-help">同时作为你的空间名 · 其他设备输入同一个昵称即可加入</p>
           </div>
 
           <!-- 空间已存在需密码 / 首次进入时淡入显示 -->
@@ -6301,11 +6366,11 @@
       void roomExtra.offsetWidth;
       roomExtra.style.animation = '';
       if (step === 'password') {
-        roomHint.textContent = '空间已经存在，输入密码即可进入，如需创建新空间请修改昵称';
+        roomHint.textContent = '这个空间已存在，输入密码即可进入；想新建空间请换个昵称';
         passwordLabel.textContent = '空间密码';
         roomPasswordInput.placeholder = '请输入空间密码';
       } else {
-        roomHint.textContent = '该昵称还没有创建空间。可设置密码保护空间，留空则任何人都能直接进入';
+        roomHint.textContent = '这个昵称还没有空间。可设置密码保护它，留空则知道昵称的人都能直接进入';
         passwordLabel.textContent = '设置空间密码（可选）';
         roomPasswordInput.placeholder = '留空表示不设密码';
       }
