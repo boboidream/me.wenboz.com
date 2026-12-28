@@ -2601,15 +2601,17 @@
       background: transparent;
       font: inherit;
       font-weight: 500;
-      color: #FA5151;
+      /* 降低饱和度，与相邻说明文字的灰度观感更接近，避免过于抢眼 */
+      color: #CE7A76;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: opacity 0.15s ease;
     }
     .settings-purge-link:hover { opacity: 0.7; }
     .settings-purge-link:active { opacity: 0.5; }
-    .settings-purge-link:focus-visible { outline: 2px solid rgba(250, 81, 81, 0.6); outline-offset: 2px; border-radius: 3px; }
-    :root[data-theme="dark"] .settings-purge-link { color: #FF6B66; }
+    .settings-purge-link:focus-visible { outline: 2px solid rgba(206, 122, 118, 0.7); outline-offset: 2px; border-radius: 3px; }
+    :root[data-theme="dark"] .settings-purge-link { color: #C97470; }
+    :root[data-theme="dark"] .settings-purge-link:focus-visible { outline-color: rgba(201, 116, 112, 0.7); }
 
     /* ================= 外观模式：自动 / 日光 / 夜晚 分段选择器 ================= */
     .settings-theme {
