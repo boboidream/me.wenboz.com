@@ -4825,17 +4825,31 @@
     }
 
     function renderOnline(members) {
+      // 本机当前连接 ID：同一浏览器多标签页共享同一个 deviceId / clientId，
+      // 但每个标签页是独立连接，需按 connectionId 区分「我自己」，否则其它标签页会被误判为自己而看不到局域网标记
+      const myConnId =
+        ablyClient && ablyClient.connection && typeof ablyClient.connection.id === 'string'
+          ? ablyClient.connection.id
+          : '';
       const list = (members || []).map((m) => {
         const data = m.data || {};
         const name = data.name || '访客';
+        const connId = typeof m.connectionId === 'string' ? m.connectionId : '';
+        const isSelf =
+          myConnId && connId
+            ? connId === myConnId
+            : data.deviceId
+              ? data.deviceId === MY_CLIENT_ID
+              : m.clientId === MY_CLIENT_ID;
         return {
           clientId: m.clientId,
+          connectionId: connId,
           deviceId: data.deviceId || '',
           net: typeof data.net === 'string' ? data.net : '',
           name,
           type: resolveAvatarType(data),
           color: data.color || pickAvatarColor(name),
-          isSelf: data.deviceId ? data.deviceId === MY_CLIENT_ID : m.clientId === MY_CLIENT_ID
+          isSelf
         };
       });
       list.sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.name.localeCompare(b.name, 'zh-CN'));
@@ -4891,6 +4905,16 @@
         }
         onlineListEl.appendChild(item);
       });
+
+      if (lanCount === 0) {
+        const tip = document.createElement('li');
+        tip.className = 'online-empty online-lan-tip';
+        tip.textContent =
+          list.length <= 1
+            ? '同一局域网的其他设备上线后，会在这里标记「局域网」'
+            : '当前在线成员中暂无与你在同一局域网的设备';
+        onlineListEl.appendChild(tip);
+      }
     }
 
     function setOnlineUnavailable() {
