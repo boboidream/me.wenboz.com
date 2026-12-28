@@ -1722,6 +1722,15 @@
       transform: scale(0.94);
     }
 
+    .copy-pop-btn.is-danger { color: #E5484D; }
+    .copy-pop-btn.is-danger:active { background: rgba(229, 72, 77, 0.12); }
+    .copy-pop.many .copy-pop-btn { padding: 0 11px; font-size: 14px; gap: 4px; }
+    .copy-pop.many .copy-pop-btn svg { width: 14px; height: 14px; }
+    @media (max-width: 480px) {
+      .copy-pop.many .copy-pop-btn { padding: 0 10px; }
+      .copy-pop.many .copy-pop-btn svg { display: none; }
+    }
+
     :root[data-theme="dark"] .copy-pop {
       background: rgba(44, 44, 46, 0.8);
       border-color: rgba(255, 255, 255, 0.14);
@@ -1733,6 +1742,154 @@
     :root[data-theme="dark"] .copy-pop-arrow { background: rgba(48, 48, 50, 0.94); }
     :root[data-theme="dark"] .copy-pop-btn { color: #F5F5F7; }
     :root[data-theme="dark"] .copy-pop-btn:active { background: rgba(255, 255, 255, 0.12); }
+    :root[data-theme="dark"] .copy-pop-btn.is-danger { color: #FF6B6B; }
+
+    /* ================= 多选消息（微信式勾选 + 底部操作栏） ================= */
+    .msg-check {
+      display: none;
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      margin-top: 9px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(120, 120, 128, 0.42);
+      background: rgba(255, 255, 255, 0.55);
+      color: transparent;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+
+    .msg-check svg { width: 14px; height: 14px; display: block; }
+    #messages.selecting .msg-row[data-msg-id] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    #messages.selecting .msg-row[data-msg-id] .msg-check { display: inline-flex; }
+    #messages.selecting .msg-row[data-msg-id] .bubble { pointer-events: none; }
+    #messages.selecting .msg-row.is-selected .msg-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      transform: scale(1.04);
+    }
+    #messages.selecting .msg-row.is-selected .msg-content-wrap { opacity: 0.92; }
+    :root[data-theme="dark"] .msg-check {
+      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    #chat-view.selecting .chat-footer { visibility: hidden; }
+
+    .select-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 85;
+      min-height: 58px;
+      padding: 10px 14px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-sizing: border-box;
+      background: var(--glass-surface);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border-top: 0.5px solid var(--hairline);
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1),
+        opacity 0.22s ease;
+    }
+
+    .select-bar.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+    @media (min-width: 768px) {
+      .select-bar {
+        left: 50%;
+        right: auto;
+        bottom: 20px;
+        width: min(760px, calc(100vw - 40px));
+        border-radius: 0 0 24px 24px;
+        transform: translate(-50%, 105%);
+      }
+      .select-bar.open { transform: translate(-50%, 0); }
+    }
+
+    .select-cancel {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .select-cancel:active { background: rgba(120, 120, 128, 0.16); transform: scale(0.96); }
+
+    .select-count {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .select-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .select-action {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0.5px solid var(--hairline);
+      background: rgba(120, 120, 128, 0.12);
+      color: var(--text-primary);
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .select-action svg { width: 15px; height: 15px; display: block; flex-shrink: 0; }
+    .select-action:not(:disabled):active { transform: scale(0.95); }
+    .select-action:disabled { opacity: 0.38; cursor: not-allowed; }
+    .select-action.danger {
+      color: #D94848;
+      background: rgba(250, 81, 81, 0.1);
+      border-color: rgba(250, 81, 81, 0.22);
+    }
+    :root[data-theme="dark"] .select-action.danger {
+      color: #FF7B76;
+      background: rgba(250, 81, 81, 0.16);
+      border-color: rgba(250, 81, 81, 0.28);
+    }
 
     .toast {
       position: fixed;
@@ -1762,6 +1919,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .copy-pop,
+      .select-bar,
       .toast { transition: none !important; }
     }
 
@@ -2448,6 +2606,22 @@
         <input type="file" id="image-input" class="visually-hidden-input" accept="image/*" multiple />
         <input type="file" id="file-input" class="visually-hidden-input" />
       </footer>
+
+      <!-- 多选消息时替换底部输入栏（微信式：取消 / 已选数量 / 复制 / 删除） -->
+      <div class="select-bar" id="select-bar" aria-hidden="true">
+        <button class="select-cancel" id="select-cancel" type="button">取消</button>
+        <span class="select-count" id="select-count">选择消息</span>
+        <div class="select-actions">
+          <button class="select-action" id="select-copy" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="11" rx="2.4" stroke="currentColor" stroke-width="1.7" /><path d="M15 9V6.4A2.4 2.4 0 0 0 12.6 4H6.4A2.4 2.4 0 0 0 4 6.4v7.2A2.4 2.4 0 0 0 6.4 16H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+            <span>复制</span>
+          </button>
+          <button class="select-action danger" id="select-delete" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9.5 7V5.4A1.4 1.4 0 0 1 10.9 4h2.2a1.4 1.4 0 0 1 1.4 1.4V7M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M10.2 10.8v5.4M13.8 10.8v5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span>删除</span>
+          </button>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -2587,6 +2761,31 @@
         </button>
       </div>
       <p class="exit-hint">轻点空白处留在当前空间</p>
+    </div>
+  </div>
+
+  <!-- 删除消息确认：复用 Apple 玻璃弹窗样式，点击空白处关闭 -->
+  <div class="exit-layer" id="delete-layer" aria-hidden="true">
+    <div class="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc">
+      <div class="exit-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4.5 7h15M9.5 7V5.4A1.4 1.4 0 0 1 10.9 4h2.2a1.4 1.4 0 0 1 1.4 1.4V7M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M10.2 10.8v5.4M13.8 10.8v5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <h2 class="exit-title" id="delete-title">删除这条消息？</h2>
+      <p class="exit-desc" id="delete-desc">删除后所有设备上的这条消息都会消失，且无法恢复。</p>
+      <div class="exit-actions">
+        <button class="exit-btn exit-btn-danger" id="delete-confirm" type="button">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 7h14M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M7 7l.8 11a2 2 0 0 0 2 1.9h4.4a2 2 0 0 0 2-1.9L17 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>删除</span>
+        </button>
+        <button class="exit-btn exit-btn-primary" id="delete-cancel" type="button">
+          <span>取消</span>
+        </button>
+      </div>
+      <p class="exit-hint">轻点空白处保留消息</p>
     </div>
   </div>
 
@@ -2844,6 +3043,8 @@
     let authStep = 'room'; // room | password | create
     let formBusy = false;
     const renderedIds = new Set();
+    // 已渲染消息的内存索引：多选复制 / 删除时按 id 取回内容
+    const messageStore = new Map();
     const MY_CLIENT_ID = getOrCreateClientId();
 
     // 为每个浏览器生成并持久化一个唯一 clientId（MAU 计费必需）
@@ -3083,6 +3284,10 @@
       '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 16.4l3.8-3.4M12 13l2.4-2.1 3.8 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 8.3l5.6 6.4M14.8 8.3l-5.6 6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     const ICON_STACK =
       '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7.5" y="7.5" width="12" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5 15.5V7.8A2.8 2.8 0 0 1 7.8 5h7.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    const ICON_SELECT =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.6" stroke="currentColor" stroke-width="1.7"/><path d="M8.4 12.3l2.5 2.5 4.7-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const ICON_TRASH =
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9.5 7V5.4A1.4 1.4 0 0 1 10.9 4h2.2a1.4 1.4 0 0 1 1.4 1.4V7M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M10.2 10.8v5.4M13.8 10.8v5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     function showToast(message) {
       toastEl.textContent = message;
@@ -3234,7 +3439,7 @@
       actions.forEach((action) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'copy-pop-btn';
+        btn.className = `copy-pop-btn${action.danger ? ' is-danger' : ''}`;
         btn.setAttribute('role', 'menuitem');
         if (action.icon) btn.insertAdjacentHTML('afterbegin', action.icon);
         const labelEl = document.createElement('span');
@@ -3247,6 +3452,8 @@
         });
         copyActionsEl.appendChild(btn);
       });
+      // 多个选项时收紧内边距与字号，避免窄屏溢出
+      copyPop.classList.toggle('many', actions.length >= 3);
       copyPopAnchor = anchorEl || null;
       copyLayer.classList.remove('open');
       copyLayer.setAttribute('aria-hidden', 'false');
@@ -3391,8 +3598,14 @@
         if (e.key === 'ArrowRight') return stepViewer(1);
         return;
       }
+      if (e.key === 'Escape' && deleteLayerOpen) {
+        return closeDeleteConfirm();
+      }
       if (e.key === 'Escape' && exitDialogOpen) {
         return closeExitDialog();
+      }
+      if (e.key === 'Escape' && selectMode) {
+        return exitSelectMode();
       }
       if (e.key === 'Escape') {
         closeActionSheet();
@@ -3402,8 +3615,9 @@
       }
     });
 
-    // 长按绑定：鼠标按住 / 触控长按 480ms 触发，滑动或提前松手则取消
-    function bindLongPress(el, getActions) {
+    // 长按绑定：鼠标按住 / 触控长按 480ms 触发，滑动或提前松手则取消；右键同样弹出操作浮窗
+    // getActions 可返回操作数组；getAnchor 可选，指定浮窗贴靠的锚点（默认整个元素）
+    function bindLongPress(el, getActions, getAnchor) {
       let timer = null;
       let startX = 0;
       let startY = 0;
@@ -3418,14 +3632,18 @@
       };
 
       const open = () => {
+        if (selectMode) return;
         const actions = typeof getActions === 'function' ? getActions() : getActions;
-        openActionSheet(actions, el);
+        const anchor = typeof getAnchor === 'function' ? getAnchor() : el;
+        openActionSheet(actions, anchor || el);
       };
 
       el.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (selectMode) return;
+        // 每次按下都先重置状态（含鼠标右键），避免上一次长按后的标记导致右键失效
         cancel();
         triggered = false;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         startX = e.clientX;
         startY = e.clientY;
         timer = setTimeout(() => {
@@ -3447,13 +3665,13 @@
         el.addEventListener(evt, cancel);
       });
 
-      // 移动端长按会弹系统菜单：拦掉并交给自定义面板；桌面端右键同样可用
+      // 移动端长按会弹系统菜单：拦掉并交给自定义面板；桌面端右键（鼠标右键 / 双指轻点）同样可用
       el.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        if (!triggered) {
-          cancel();
-          open();
-        }
+        if (selectMode) return;
+        if (triggered) return; // 触屏长按已经弹出过面板，系统 contextmenu 不重复打开
+        cancel();
+        open();
       });
 
       // 长按松手后可能伴随一次 click（例如图片查看或链接跳转），阻止它顺带触发
@@ -3465,6 +3683,251 @@
         }
       }, true);
     }
+
+    // ---------------- 多选消息（微信式：勾选后底部统一复制 / 删除） ----------------
+    const selectBar = document.getElementById('select-bar');
+    const selectCountEl = document.getElementById('select-count');
+    const selectCancelBtn = document.getElementById('select-cancel');
+    const selectCopyBtn = document.getElementById('select-copy');
+    const selectDeleteBtn = document.getElementById('select-delete');
+    let selectMode = false;
+    const selectedMsgIds = new Set();
+
+    function enterSelectMode(initialId) {
+      if (!currentRoom || chatView.classList.contains('hidden')) return;
+      closeActionSheet();
+      closeSettings(true);
+      closeExitDialog();
+      closeDeleteConfirm();
+      setOnlineOpen(false);
+      setEmojiPanel(false);
+      setAttachPanel(false);
+      selectMode = true;
+      selectedMsgIds.clear();
+      if (initialId && messageStore.has(initialId)) selectedMsgIds.add(initialId);
+      chatView.classList.add('selecting');
+      msgBox.classList.add('selecting');
+      selectBar.classList.add('open');
+      selectBar.setAttribute('aria-hidden', 'false');
+      refreshSelectRows();
+      updateSelectUI();
+    }
+
+    function exitSelectMode(silent) {
+      if (!selectMode) return;
+      selectMode = false;
+      selectedMsgIds.clear();
+      chatView.classList.remove('selecting');
+      msgBox.classList.remove('selecting');
+      selectBar.classList.remove('open');
+      selectBar.setAttribute('aria-hidden', 'true');
+      msgBox.querySelectorAll('.msg-row.is-selected').forEach((r) => r.classList.remove('is-selected'));
+      updateSelectUI();
+      if (!silent) showToast('已取消多选');
+    }
+
+    function refreshSelectRows() {
+      msgBox.querySelectorAll('.msg-row[data-msg-id]').forEach((row) => {
+        row.classList.toggle('is-selected', selectedMsgIds.has(row.dataset.msgId));
+      });
+    }
+
+    function toggleSelectRow(row) {
+      const id = row.dataset.msgId;
+      if (!id || !messageStore.has(id)) return;
+      if (selectedMsgIds.has(id)) selectedMsgIds.delete(id);
+      else selectedMsgIds.add(id);
+      row.classList.toggle('is-selected', selectedMsgIds.has(id));
+      updateSelectUI();
+    }
+
+    function updateSelectUI() {
+      Array.from(selectedMsgIds).forEach((id) => {
+        if (!messageStore.has(id)) selectedMsgIds.delete(id);
+      });
+      const count = selectedMsgIds.size;
+      selectCountEl.textContent = count > 0 ? `已选 ${count} 项` : '选择消息';
+      selectCopyBtn.disabled = count === 0;
+      selectDeleteBtn.disabled = count === 0;
+    }
+
+    function getSelectedIdsInOrder() {
+      const ids = [];
+      msgBox.querySelectorAll('.msg-row[data-msg-id]').forEach((row) => {
+        const id = row.dataset.msgId;
+        if (id && selectedMsgIds.has(id)) ids.push(id);
+      });
+      return ids;
+    }
+
+    // 消息可复制的文本：有文字复制文字，纯附件复制访问链接
+    function getMessageCopyText(msg) {
+      if (!msg) return '';
+      const text = String(msg.text || '').trim();
+      if (text) return text;
+      const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+      return atts.map((a) => a && a.url).filter(Boolean).join('\n');
+    }
+
+    async function copySelectedMessages() {
+      const ids = getSelectedIdsInOrder();
+      if (!ids.length) return;
+      const text = ids
+        .map((id) => getMessageCopyText(messageStore.get(id)))
+        .filter(Boolean)
+        .join('\n');
+      if (!text) {
+        showToast('没有可复制的内容');
+        return;
+      }
+      const ok = await copyText(text);
+      if (!ok) {
+        showToast('复制失败，请重试');
+        return;
+      }
+      exitSelectMode(true);
+      showToast(ids.length > 1 ? `已复制 ${ids.length} 条消息` : '已复制');
+    }
+
+    selectCancelBtn.addEventListener('click', () => exitSelectMode());
+    selectCopyBtn.addEventListener('click', () => copySelectedMessages());
+    selectDeleteBtn.addEventListener('click', () => {
+      const ids = getSelectedIdsInOrder();
+      if (ids.length) openDeleteConfirm(ids);
+    });
+
+    // 多选模式下点击任意消息整行即可切换勾选（捕获阶段拦截，避免触发图片预览 / 链接 / 文件下载）
+    msgBox.addEventListener('click', (e) => {
+      if (!selectMode) return;
+      const row = e.target && e.target.closest ? e.target.closest('.msg-row[data-msg-id]') : null;
+      if (!row || !msgBox.contains(row)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleSelectRow(row);
+    }, true);
+
+    // ---------------- 删除消息（单条 / 多选批量，所有设备同步移除） ----------------
+    const deleteLayer = document.getElementById('delete-layer');
+    const deleteTitleEl = document.getElementById('delete-title');
+    const deleteDescEl = document.getElementById('delete-desc');
+    const deleteConfirmBtn = document.getElementById('delete-confirm');
+    const deleteCancelBtn = document.getElementById('delete-cancel');
+    let deleteLayerOpen = false;
+    let pendingDeleteIds = [];
+
+    function openDeleteConfirm(ids) {
+      const list = (Array.isArray(ids) ? ids : []).filter((id) => messageStore.has(id));
+      if (!list.length) return;
+      pendingDeleteIds = list;
+      closeActionSheet();
+      closeSettings(true);
+      setOnlineOpen(false);
+      setEmojiPanel(false);
+      setAttachPanel(false);
+      deleteTitleEl.textContent = list.length > 1 ? `删除选中的 ${list.length} 条消息？` : '删除这条消息？';
+      deleteDescEl.textContent = list.length > 1
+        ? '删除后所有设备上的这些消息都会消失，且无法恢复。'
+        : '删除后所有设备上的这条消息都会消失，且无法恢复。';
+      deleteLayerOpen = true;
+      deleteLayer.classList.add('open');
+      deleteLayer.setAttribute('aria-hidden', 'false');
+      setTimeout(() => {
+        if (!deleteLayerOpen) return;
+        try { deleteCancelBtn.focus({ preventScroll: true }); } catch (_) {}
+      }, 80);
+    }
+
+    function closeDeleteConfirm() {
+      if (!deleteLayerOpen) return;
+      deleteLayerOpen = false;
+      pendingDeleteIds = [];
+      deleteLayer.classList.remove('open');
+      deleteLayer.setAttribute('aria-hidden', 'true');
+    }
+
+    function cleanupTimeDividers() {
+      // 时间胶囊只有在后面还存在消息时才保留，删空后一并清理
+      const children = Array.from(msgBox.children);
+      let hasRowAfter = false;
+      for (let i = children.length - 1; i >= 0; i -= 1) {
+        const el = children[i];
+        if (el.classList.contains('msg-row')) {
+          hasRowAfter = true;
+        } else if (el.classList.contains('time-divider')) {
+          if (!hasRowAfter) el.remove();
+          hasRowAfter = false;
+        }
+      }
+    }
+
+    function ensureEmptyTip() {
+      if (msgBox.querySelector('.msg-row')) return;
+      msgBox.innerHTML =
+        '<div class="empty-tip">暂无历史消息<br/>发送第一条消息开始聊天（记录保留 7 天）</div>';
+    }
+
+    function removeMessagesLocal(ids) {
+      const set = new Set((Array.isArray(ids) ? ids : []).map((id) => String(id || '')).filter(Boolean));
+      if (!set.size) return;
+      let removedAny = false;
+      msgBox.querySelectorAll('.msg-row[data-msg-id]').forEach((row) => {
+        if (set.has(row.dataset.msgId)) {
+          row.remove();
+          removedAny = true;
+        }
+      });
+      set.forEach((id) => {
+        messageStore.delete(id);
+        selectedMsgIds.delete(id);
+      });
+      if (!removedAny) {
+        if (selectMode) updateSelectUI();
+        return;
+      }
+      cleanupTimeDividers();
+      ensureEmptyTip();
+      if (selectMode) {
+        selectedMsgIds.forEach((id) => {
+          if (!messageStore.has(id)) selectedMsgIds.delete(id);
+        });
+        refreshSelectRows();
+        updateSelectUI();
+      }
+    }
+
+    async function performDeleteMessages(ids) {
+      const list = Array.from(new Set(ids || [])).filter((id) => messageStore.has(id));
+      if (!list.length) return;
+      const room = currentRoom;
+      try {
+        const res = await fetch('/api/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roomId: room, ids: list })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || '删除失败，请稍后重试');
+        }
+        if (currentRoom !== room) return;
+        removeMessagesLocal(list);
+        exitSelectMode(true);
+        showToast(list.length > 1 ? `已删除 ${list.length} 条消息` : '已删除');
+      } catch (err) {
+        if (currentRoom === room) showToast(err.message || '删除失败，请稍后重试');
+      }
+    }
+
+    deleteCancelBtn.addEventListener('click', () => closeDeleteConfirm());
+    deleteConfirmBtn.addEventListener('click', () => {
+      const ids = pendingDeleteIds.slice();
+      closeDeleteConfirm();
+      performDeleteMessages(ids);
+    });
+    // 点击空白玻璃背景关闭删除确认弹窗
+    deleteLayer.addEventListener('click', (e) => {
+      if (e.target === deleteLayer) closeDeleteConfirm();
+    });
 
     msgBox.addEventListener('scroll', () => closeActionSheet(), { passive: true });
 
@@ -3781,6 +4244,15 @@
       const isSelf = msg.deviceId ? msg.deviceId === MY_CLIENT_ID : msg.sender === currentUser;
       const row = document.createElement('div');
       row.className = `msg-row ${isSelf ? 'self' : 'other'}`;
+      row.dataset.msgId = msg.id;
+
+      // 多选勾选框：多选模式下才显示（其他消息在左侧、自己消息在右侧，由 flex 方向自动排布）
+      const check = document.createElement('span');
+      check.className = 'msg-check';
+      check.setAttribute('aria-hidden', 'true');
+      check.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      row.appendChild(check);
 
       const avatar = createAvatar(
         'avatar',
@@ -3850,7 +4322,20 @@
       } else if (attachments.length) {
         actions.push(createCopyAction(attachments.map((a) => a.url).join('\n'), '复制链接', ICON_LINK));
       }
-      bindLongPress(bubble, () => actions);
+      // 所有消息都支持进入多选与删除
+      actions.push({
+        label: '多选',
+        icon: ICON_SELECT,
+        run: () => enterSelectMode(msg.id)
+      });
+      actions.push({
+        label: '删除',
+        icon: ICON_TRASH,
+        danger: true,
+        run: () => openDeleteConfirm([msg.id])
+      });
+      // 绑定在整行：气泡、头像、时间区域都能长按或右键弹出操作（浮窗位置仍贴靠气泡）
+      bindLongPress(row, () => actions, () => bubble);
 
       contentWrap.appendChild(bubble);
       row.appendChild(avatar);
@@ -3862,6 +4347,7 @@
     function appendMessage(msg) {
       if (!msg || !msg.id || renderedIds.has(msg.id)) return;
       renderedIds.add(msg.id);
+      messageStore.set(msg.id, msg);
 
       const row = buildMessageRow(msg);
       const pending = pendingRows.get(msg.id);
@@ -3974,6 +4460,9 @@
       currentUser = `${room}${device.suffix}`; // 例如：bobo的 iPhone / bobo的小米 14 Pro / bobo的 MacBook
       currentAvatarColor = pickAvatarColor(currentUser);
       renderedIds.clear();
+      messageStore.clear();
+      exitSelectMode(true);
+      closeDeleteConfirm();
       lastRenderTimestamp = 0;
       clearPendingRows();
       onlineListEl.innerHTML = '';
@@ -4047,6 +4536,12 @@
       });
       channel.subscribe('pending-failed', (message) => {
         if (message && message.data) markPendingFailedLocal(message.data.id, message.data.label);
+      });
+      // 任意设备删除消息后，所有在线客户端同步移除
+      channel.subscribe('delete-message', (message) => {
+        if (message && message.data && Array.isArray(message.data.ids)) {
+          removeMessagesLocal(message.data.ids);
+        }
       });
 
       // 3. Presence：进入在线集合，监听成员进入/离开/更新
@@ -4152,6 +4647,8 @@
       updateSettingsProfile();
       setOnlineOpen(false);
       closeActionSheet();
+      exitSelectMode(true);
+      closeDeleteConfirm();
       setEmojiPanel(false);
       setAttachPanel(false);
       settingsLastFocus = document.activeElement;
@@ -4185,6 +4682,9 @@
     function leaveChat() {
       closeSettings(true);
       closeExitDialog();
+      closeActionSheet();
+      closeDeleteConfirm();
+      exitSelectMode(true);
       setOnlineOpen(false);
       if (ablyClient) {
         try { ablyClient.close(); } catch (_) {}
@@ -4192,6 +4692,7 @@
       }
       presenceChannel = null;
       renderedIds.clear();
+      messageStore.clear();
       clearPendingRows();
       chatView.classList.add('hidden');
       loginView.classList.remove('hidden');
@@ -4242,6 +4743,8 @@
       if (exitDialogOpen) return;
       closeActionSheet();
       closeSettings(true);
+      closeDeleteConfirm();
+      exitSelectMode(true);
       setOnlineOpen(false);
       closeImageViewer();
       setEmojiPanel(false);
